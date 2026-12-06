@@ -76,3 +76,5 @@ The consent page where a shopper allows an AI app (Claude, Cursor) to shop for t
 - `src/app/[country]/[locale]/(storefront)/account/(authenticated)/agents/authorize/actions.ts`: the server action that sends the decision.
 - `src/lib/connect-market/agent-consent.ts`: the API calls and the redirect check.
 - `src/lib/connect-market/__tests__/agent-consent.test.ts`: tests for the query filter and the redirect check.
+
+The AI apps page (`/account/agents`) lists every AI app the shopper has connected, with the connected and last-used dates. Each app has a Disconnect button that asks for confirmation first; disconnecting ends all of that app's access to the shopper's account at once. The page reads the list and revokes apps through `src/lib/connect-market/connected-apps.ts`, which checks the app id before any request is sent. The page lives in `agents/page.tsx`, with `ConnectedAppsList.tsx` and `actions.ts` beside it, and the nav link is in `src/components/account/AccountShell.tsx`.

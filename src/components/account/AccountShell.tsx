@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  Bot,
   CreditCard,
   Gift,
   Home,
@@ -25,6 +26,7 @@ function getNavItems(t: ReturnType<typeof useTranslations<"account">>): {
   return [
     { href: "/account", label: t("overview"), icon: Home },
     { href: "/account/orders", label: t("orders"), icon: ShoppingBag },
+    { href: "/account/agents", label: t("aiApps"), icon: Bot },
     { href: "/account/addresses", label: t("addresses"), icon: MapPin },
     {
       href: "/account/credit-cards",

@@ -344,6 +344,7 @@
     "signOut": "Sign Out",
     "overview": "Overview",
     "orders": "Orders",
+    "aiApps": "AI apps",
     "giftCards": "Gift Cards",
     "addNewAddress": "Add New Address",
     "noAddresses": "No saved addresses",
@@ -759,5 +760,21 @@
     "revokeHint": "You can disconnect the app at any time in its settings.",
     "error": "We could not open this connection request.",
     "backToAccount": "Back to your account"
+  },
+  "connectedApps": {
+    "title": "AI apps",
+    "description": "Apps you allowed to shop for you. Disconnecting one ends its access at once.",
+    "connectedAt": "Connected",
+    "lastUsedAt": "Last used",
+    "notUsedYet": "Not used yet",
+    "disconnect": "Disconnect",
+    "confirmTitle": "Disconnect this app?",
+    "confirmDescription": "{name} will no longer act for you. You will need to approve it again to reconnect.",
+    "confirmDisconnect": "Yes, disconnect",
+    "cancel": "Cancel",
+    "empty": "You have not connected any AI apps yet.",
+    "emptyDescription": "When you allow an app to shop for you, it will appear here.",
+    "loadError": "We could not load your apps. Refresh the page.",
+    "revokeError": "We could not disconnect the app. Try again."
   }
 }
