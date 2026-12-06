@@ -2,7 +2,7 @@
   "name": "nextjs-starter-spree",
   "version": "0.1.0",
   "private": true,
-  "description": "Open-source Next.js storefront for Spree Commerce 6, built on the Store API via @spree/sdk.",
+  "description": "Connect Market storefront.",
   "homepage": "https://spreecommerce.org",
   "repository": {
     "type": "git",
@@ -29,7 +29,7 @@
     "@next/third-parties": "^16.5.0",
     "@paypal/react-paypal-js": "^9.3.0",
     "@sentry/nextjs": "^11.20.0",
-    "@spree/sdk": "^6.0.7",
+    "@spree/sdk": "npm:@cnt-ai/market-sdk@^6.0.700",
     "@stripe/react-stripe-js": "^5.6.1",
     "@stripe/stripe-js": "^8.11.0",
     "@swc/helpers": "^0.5.24",

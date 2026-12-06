@@ -60,3 +60,9 @@ Upstream files edited to show the Connect Market brand. Check these first when m
 - `src/lib/store.ts`: `FALLBACK_STORE_NAME` is "Connect Market".
 - `messages/en.json` and `messages/ru.json`: brand copy. `messages/de.json`, `es.json`, `fr.json` and `pl.json` are not changed.
 - `src/lib/__tests__/llms-txt.test.ts`, `src/app/[country]/[locale]/(storefront)/page.test.tsx` and `src/components/layout/__tests__/RegionPreferences.test.tsx`: fallback store name in the expected values.
+
+## Packages
+
+The storefront installs `@cnt-ai/market-sdk` under the name `@spree/sdk`, so code keeps importing `@spree/sdk`. The lockfile has no upstream SDK tarball. `@spree/cli` stays a dev dependency from upstream.
+
+To bump the SDK, change the version in the `@spree/sdk` line of `package.json` (for example `"npm:@cnt-ai/market-sdk@^6.0.700"`), then run `pnpm install`.

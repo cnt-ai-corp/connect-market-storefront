@@ -23,8 +23,8 @@ importers:
         specifier: ^11.20.0
         version: 11.22.0(next@16.5.0(@babel/core@7.29.13)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))(webpack@5.107.2(esbuild@0.28.2))
       '@spree/sdk':
-        specifier: ^6.0.7
-        version: 6.0.7(typescript@5.9.3)(zod@4.6.7)
+        specifier: npm:@cnt-ai/market-sdk@^6.0.700
+        version: '@cnt-ai/market-sdk@6.0.700(typescript@5.9.3)(zod@4.6.7)'
       '@stripe/react-stripe-js':
         specifier: ^5.6.1
         version: 5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -413,6 +413,18 @@ packages:
   '@clack/prompts@1.9.0':
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
+
+  '@cnt-ai/market-sdk@6.0.700':
+    resolution: {integrity: sha512-IQLVhsQJ71N3Xu1mkHw/ZGLVmeNS8lrsdz3AItwABPD4qstsxFoMwBV9BpFt3Q2zy7WCRGmkdAZfN6dMesCVWQ==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      typescript: '>=4.7.0'
+      zod: '>=3.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+      zod:
+        optional: true
 
   '@csstools/color-helpers@6.1.3':
     resolution: {integrity: sha512-c6CpX5G1pvuOKTXiRFJ54Lzc8zQrZ3qUjp44QC5DJNt1OmA1vmfUxOMCcKdDqsvffVDG0/MHnY63J+Mn0nmdUg==}
@@ -2344,18 +2356,6 @@ packages:
     resolution: {integrity: sha512-dJa53we4zAqIMCOQYlOK2M6rpDcV55O/xDzLUQ8SKoYNuOhnmP/mv6101QSFcCg2vciG/v+9prinMuZCVpMqiw==}
     engines: {node: '>=20'}
     hasBin: true
-
-  '@spree/sdk@6.0.7':
-    resolution: {integrity: sha512-sJdKWOig+541autO5DvX/uvCuOVgwFT94MNa9mnyF7aw3H4Z4ANsWvTGCYlCMUqyJDF0zMaiIHV8Hgmmkim5cQ==}
-    engines: {node: '>=18.0.0'}
-    peerDependencies:
-      typescript: '>=4.7.0'
-      zod: '>=3.0.0'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-      zod:
-        optional: true
 
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
@@ -5049,6 +5049,11 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.0
 
+  '@cnt-ai/market-sdk@6.0.700(typescript@5.9.3)(zod@4.6.7)':
+    optionalDependencies:
+      typescript: 5.9.3
+      zod: 4.6.7
+
   '@csstools/color-helpers@6.1.3': {}
 
   '@csstools/css-calc@3.4.4(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)':
@@ -6733,11 +6738,6 @@ snapshots:
       console-table-printer: 2.16.1
       execa: 9.6.1
       picocolors: 1.1.1
-
-  '@spree/sdk@6.0.7(typescript@5.9.3)(zod@4.6.7)':
-    optionalDependencies:
-      typescript: 5.9.3
-      zod: 4.6.7
 
   '@stablelib/base64@1.0.1': {}
 
