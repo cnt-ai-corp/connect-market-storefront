@@ -44,4 +44,19 @@ Three upstream files were edited, each to replace its email and password form wi
 - `src/app/[country]/[locale]/(storefront)/account/register/page.tsx`
 - `src/app/[country]/[locale]/(wholesale)/wholesale/_components/WholesaleSignInWall.tsx`
 
-To sync with upstream, run `git fetch upstream && git merge upstream/main`. Conflicts can only appear in those three files.
+To sync with upstream, run `git fetch upstream && git merge upstream/main`. Sign-in conflicts can only appear in those three files. Branding conflicts are listed in the Branding section below.
+
+## Branding
+
+Upstream files edited to show the Connect Market brand. Check these first when merging upstream.
+
+- `public/spree.png`: replaced with the Connect Market logo (500×72). The file name is kept.
+- `public/social-image.webp`: replaced with the Connect Market social image (1200×630, WebP).
+- `src/app/favicon.ico`: replaced with the Connect Market favicon.
+- `public/next.svg`, `public/vercel.svg`, `public/file.svg`, `public/globe.svg`, `public/window.svg`: deleted (unused template files).
+- `src/components/layout/Header.tsx` and `src/app/[country]/[locale]/(checkout)/layout.tsx`: logo `width` and `height` changed to 180×26 to match the new logo ratio.
+- `src/components/layout/Footer.tsx`: removed the demo-only links and the "Powered by" line.
+- `src/components/home/HeroSection.tsx`: removed the demo-only GitHub and quickstart buttons.
+- `src/lib/store.ts`: `FALLBACK_STORE_NAME` is "Connect Market".
+- `messages/en.json` and `messages/ru.json`: brand copy. `messages/de.json`, `es.json`, `fr.json` and `pl.json` are not changed.
+- `src/lib/__tests__/llms-txt.test.ts`, `src/app/[country]/[locale]/(storefront)/page.test.tsx` and `src/components/layout/__tests__/RegionPreferences.test.tsx`: fallback store name in the expected values.

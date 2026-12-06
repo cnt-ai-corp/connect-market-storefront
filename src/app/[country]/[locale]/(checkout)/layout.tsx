@@ -28,8 +28,8 @@ function CheckoutHeader() {
         <Image
           src="/spree.png"
           alt={storeName}
-          width={90}
-          height={32}
+          width={180}
+          height={26}
           fetchPriority="high"
           loading="eager"
         />

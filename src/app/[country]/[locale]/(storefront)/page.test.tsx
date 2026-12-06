@@ -50,7 +50,7 @@ describe("HomePage", () => {
   });
 
   it("publishes no WebSite data when the store could not be loaded", async () => {
-    getStore.mockResolvedValue({ id: "", name: "Spree Store" });
+    getStore.mockResolvedValue({ id: "", name: "Connect Market" });
 
     const children = await renderHomePage();
 

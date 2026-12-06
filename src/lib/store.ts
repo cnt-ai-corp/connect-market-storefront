@@ -40,7 +40,7 @@ export function getStoreUrl(): string | undefined {
  * Store name used when the Store API can't be reached, and as the default for
  * email templates rendered outside a webhook (e.g. previews).
  */
-export const FALLBACK_STORE_NAME = "Spree Store";
+export const FALLBACK_STORE_NAME = "Connect Market";
 
 /**
  * Get the default country ISO code (lowercase).

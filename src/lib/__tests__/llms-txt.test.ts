@@ -61,11 +61,11 @@ Product and category pages are also available as Markdown: add \`.md\` to the pa
   it("is still a valid file with no Store API data", () => {
     const text = buildLlmsTxt({
       ...emptyData,
-      store: { name: "Spree Store", meta_description: null },
+      store: { name: "Connect Market", meta_description: null },
       homeUrl: "/us/en",
     });
 
-    expect(text).toBe(`# Spree Store
+    expect(text).toBe(`# Connect Market
 
 Product and category pages are also available as Markdown: add \`.md\` to the page's URL.
 

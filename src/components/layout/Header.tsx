@@ -82,8 +82,8 @@ export async function Header({
           <Image
             src="/spree.png"
             alt={store.name}
-            width={90}
-            height={32}
+            width={180}
+            height={26}
             className="max-w-full object-contain"
             style={{ width: "auto", height: "auto" }}
             fetchPriority="high"
