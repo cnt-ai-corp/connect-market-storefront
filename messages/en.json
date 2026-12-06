@@ -747,5 +747,17 @@
     "logoAlt": "{name} logo",
     "pageOutOfRange": "There is no page {page} of sellers.",
     "backToFirstPage": "Back to the first page"
+  },
+  "agentConsent": {
+    "title": "Connect an app",
+    "heading": "{client} wants to shop for you on Connect Market",
+    "allows": "The app can search products, build your cart, see your orders and delivery addresses.",
+    "cannot": "The app cannot pay for orders, change your profile or delete your account. You always confirm payment yourself.",
+    "redirect": "The answer will be sent to {host}.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "revokeHint": "You can disconnect the app at any time in its settings.",
+    "error": "We could not open this connection request.",
+    "backToAccount": "Back to your account"
   }
 }

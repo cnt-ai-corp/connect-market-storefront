@@ -66,6 +66,18 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
   },
+  // The AI-app consent page must never be framed (clickjacking).
+  async headers() {
+    return [
+      {
+        source: "/:country/:locale/account/agents/authorize",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+    ];
+  },
   cacheComponents: true,
   cacheLife: {
     tenMinutes: {

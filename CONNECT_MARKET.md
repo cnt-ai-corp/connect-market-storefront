@@ -66,3 +66,13 @@ Upstream files edited to show the Connect Market brand. Check these first when m
 The storefront installs `@cnt-ai/market-sdk` under the name `@spree/sdk`, so code keeps importing `@spree/sdk`. The lockfile has no upstream SDK tarball. `@spree/cli` stays a dev dependency from upstream.
 
 To bump the SDK, change the version in the `@spree/sdk` line of `package.json` (for example `"npm:@cnt-ai/market-sdk@^6.0.700"`), then run `pnpm install`.
+
+## Buyer AI apps
+
+The consent page where a shopper allows an AI app (Claude, Cursor) to shop for them. It sits under the authenticated account layout, so signed-out visitors sign in and come back with the query string intact. Both buttons call the Store API consent endpoint and redirect only to the `redirect_uri` the API returns.
+
+- `src/app/[country]/[locale]/(storefront)/account/(authenticated)/agents/authorize/page.tsx`: reads the request and shows the consent or an error.
+- `src/app/[country]/[locale]/(storefront)/account/(authenticated)/agents/authorize/ConsentForm.tsx`: the Allow and Deny buttons.
+- `src/app/[country]/[locale]/(storefront)/account/(authenticated)/agents/authorize/actions.ts`: the server action that sends the decision.
+- `src/lib/connect-market/agent-consent.ts`: the API calls and the redirect check.
+- `src/lib/connect-market/__tests__/agent-consent.test.ts`: tests for the query filter and the redirect check.
