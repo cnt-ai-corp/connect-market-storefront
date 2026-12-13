@@ -4,17 +4,10 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Geist } from "next/font/google";
 import { Suspense } from "react";
 import { localeDirection } from "@/i18n/locales";
+import { getPublicSpreeOrigin } from "./public-origin";
 
 const gtmId = process.env.GTM_ID;
-const spreeApiOrigin = (() => {
-  try {
-    return process.env.SPREE_API_URL
-      ? new URL(process.env.SPREE_API_URL).origin
-      : undefined;
-  } catch {
-    return undefined;
-  }
-})();
+const spreePublicOrigin = getPublicSpreeOrigin();
 
 const geist = Geist({
   variable: "--font-geist",
@@ -33,10 +26,10 @@ export function DocumentShell({ children, locale }: DocumentShellProps) {
     <html lang={locale} dir={localeDirection(locale)} suppressHydrationWarning>
       {/* biome-ignore lint/style/noHeadElement: this shell is used only by Next.js root layouts */}
       <head>
-        {spreeApiOrigin && (
+        {spreePublicOrigin && (
           <>
-            <link rel="preconnect" href={spreeApiOrigin} />
-            <link rel="dns-prefetch" href={spreeApiOrigin} />
+            <link rel="preconnect" href={spreePublicOrigin} />
+            <link rel="dns-prefetch" href={spreePublicOrigin} />
           </>
         )}
       </head>
