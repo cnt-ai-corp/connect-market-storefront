@@ -87,7 +87,7 @@ describe("GET product Markdown", () => {
     expect(response.headers.get("Cache-Control")).toBeNull();
     const text = await response.text();
     expect(text).toMatch(/^# Trail Tee\n/);
-    expect(text).toContain("- Price: 25.00 EUR");
+    expect(text).toContain("- Preis: 25.00 EUR");
   });
 
   it("links relative paths when no store URL is configured", async () => {

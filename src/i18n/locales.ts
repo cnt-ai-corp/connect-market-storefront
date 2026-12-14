@@ -21,7 +21,7 @@ const MESSAGE_LOADERS = {
 
 export type SupportedLocale = keyof typeof MESSAGE_LOADERS;
 
-export const DEFAULT_LOCALE: SupportedLocale = "en";
+export const DEFAULT_LOCALE: SupportedLocale = "ru";
 
 export const SUPPORTED_LOCALES = Object.freeze(
   Object.keys(MESSAGE_LOADERS) as SupportedLocale[],

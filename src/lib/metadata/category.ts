@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { CATEGORY_PAGE_EXPAND, getCachedCategory } from "@/lib/data/cached";
 import { cachedGetCategory } from "@/lib/data/categories";
 import { markdownUrl } from "@/lib/markdown/rewrites";
@@ -26,7 +27,11 @@ export async function generateCategoryMetadata({
   try {
     category = await getCachedCategory(fullPermalink, CATEGORY_PAGE_EXPAND);
   } catch {
-    return { title: "Category Not Found" };
+    const t = await getTranslations({
+      locale: locale as Locale,
+      namespace: "metadata",
+    });
+    return { title: t("categoryNotFound") };
   }
 
   const title = category.meta_title || category.name;

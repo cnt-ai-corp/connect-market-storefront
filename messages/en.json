@@ -1,5 +1,6 @@
 {
   "common": {
+    "card": "Card",
     "decreaseQuantity": "Decrease quantity",
     "increaseQuantity": "Increase quantity",
     "quantity": "Quantity",
@@ -203,9 +204,12 @@
   "navigation": {
     "home": "Home",
     "categories": "Categories",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "categoryNavigation": "Category navigation"
   },
   "checkout": {
+    "expressCheckout": "Express checkout",
+    "failedToLoadPayPal": "Failed to load PayPal. Please refresh and try again.",
     "checkout": "Checkout",
     "orderNumber": "Order #{number}",
     "checkoutError": "Checkout Error",
@@ -282,6 +286,8 @@
     "paypalApproveFirst": "Please approve the PayPal payment before continuing.",
     "paypalApproved": "PayPal payment approved. Completing your order…",
     "paypalChooseAnother": "PayPal declined that payment method. Choose another to try again.",
+    "adyenNotLoaded": "Adyen has not loaded yet",
+    "paymentNotStarted": "The payment could not be started. Please try again.",
     "paymentDidNotGoThrough": "The payment didn't go through. Check your details or try another payment method.",
     "paypalCancelled": "PayPal payment was cancelled.",
     "paypalError": "An error occurred with PayPal. Please try again.",
@@ -614,7 +620,134 @@
   "expressCheckout": {
     "shipping": "Shipping",
     "finalizingPayment": "Finalizing your payment…",
-    "or": "or"
+    "or": "or",
+    "missingAddress": "Missing address",
+    "submissionFailed": "Payment submission failed",
+    "paymentMethodFailed": "Failed to create payment method",
+    "noPaymentMethod": "No payment method available",
+    "paymentSessionFailed": "Failed to create payment session",
+    "paymentInitFailed": "Failed to initialize payment",
+    "confirmationFailed": "Payment confirmation failed",
+    "unexpectedError": "An unexpected error occurred"
+  },
+  "actionErrors": {
+    "addToCart": "Failed to add item to cart",
+    "associateCart": "Failed to associate cart",
+    "clearCart": "Failed to clear cart",
+    "completeOrder": "Failed to complete order",
+    "completePaymentSession": "Failed to complete payment session",
+    "confirmDataRequest": "Could not confirm the request",
+    "confirmPayment": "Failed to confirm payment. Please try again.",
+    "createAddress": "Failed to create address",
+    "createPayment": "Failed to create payment",
+    "createPaymentSession": "Failed to create payment session",
+    "deleteAddress": "Failed to delete address",
+    "deleteCard": "Failed to delete credit card",
+    "fetchCart": "Failed to fetch cart after address update",
+    "invalidCode": "The entered code is not valid",
+    "invalidCredentials": "Invalid email or password",
+    "loadPaymentSession": "Failed to load payment session",
+    "noDeliverySelected": "No fulfillment selections provided",
+    "orderNotConfirmedYet": "Couldn't confirm your order yet. Please try again in a moment.",
+    "passwordResetFailed": "Password reset failed",
+    "paymentNotSuccessful": "Payment was not successful. Please try again.",
+    "preparePayment": "Failed to prepare payment",
+    "registrationFailed": "Registration failed",
+    "removeCartItem": "Failed to remove cart item",
+    "removeDiscount": "Failed to remove discount code",
+    "removeGiftCard": "Failed to remove gift card",
+    "resolveShipping": "Failed to resolve shipping",
+    "savePoNumber": "Failed to save the purchase order number",
+    "selectDeliveryRate": "Failed to select delivery rate",
+    "updateAddress": "Failed to update address",
+    "updateAddresses": "Failed to update addresses",
+    "updateCartItem": "Failed to update cart item",
+    "updateFailed": "Update failed",
+    "updateMarket": "Failed to update order market",
+    "updatePaymentSession": "Failed to update payment session"
+  },
+  "emails": {
+    "greeting": "Hi {name}",
+    "greetingAnonymous": "Hi there",
+    "item": "Item",
+    "standardShipping": "Standard Shipping",
+    "qty": "Qty: {quantity}",
+    "copyLink": "If the button doesn't work, copy and paste this link into your browser:",
+    "orderConfirmation": {
+      "subject": "{store} Order Confirmation #{number}",
+      "preview": "Order {number} confirmed - {store}",
+      "heading": "Thanks for your order, {name}!",
+      "headingAnonymous": "Thanks for your order!",
+      "body": "Your order <strong>{number}</strong> has been confirmed. We'll send you another email when it ships.",
+      "summary": "Order Summary",
+      "subtotal": "Subtotal",
+      "shipping": "Shipping",
+      "discount": "Discount",
+      "tax": "Tax",
+      "total": "Total",
+      "shippingAddress": "Shipping Address",
+      "billingAddress": "Billing Address",
+      "deliveryMethod": "Delivery Method"
+    },
+    "orderCanceled": {
+      "subject": "{store} Order Canceled #{number}",
+      "preview": "Order {number} has been canceled - {store}",
+      "heading": "Order Canceled",
+      "body": "{greeting}, your order <strong>{number}</strong> has been canceled. If you paid for this order, a refund will be issued to your original payment method.",
+      "items": "Canceled Items",
+      "total": "Order Total",
+      "questions": "If you have any questions, please don't hesitate to contact us."
+    },
+    "shipment": {
+      "subject": "{store} Shipment Notification #{number}",
+      "preview": "Your order {number} has shipped - {store}",
+      "heading": "Your order is on its way!",
+      "body": "{greeting}, great news! Your order <strong>{number}</strong> has been shipped.",
+      "title": "Shipment {number}",
+      "via": "Shipped via {method}",
+      "tracking": "Tracking Number"
+    },
+    "passwordReset": {
+      "subject": "{store} Password Reset",
+      "preview": "Reset your password - {store}",
+      "heading": "Reset your password",
+      "body": "We received a request to reset your password. Click the button below to choose a new one.",
+      "button": "Reset Password",
+      "disclaimer": "This link will expire shortly. If you didn't request a password reset, you can safely ignore this email."
+    },
+    "dataRequest": {
+      "access": {
+        "subject": "{store} Confirm Your Data Request",
+        "heading": "Confirm your data request",
+        "body": "We received a request for a copy of the personal data we hold about you. Once you confirm it, open this link again when the file is ready to download it."
+      },
+      "erasure": {
+        "subject": "{store} Confirm Your Erasure Request",
+        "heading": "Confirm your erasure request",
+        "body": "We received a request to permanently erase the personal data we hold about you, including the names and addresses on your past orders. This cannot be undone."
+      },
+      "button": "Review and Confirm",
+      "disclaimer": "Confirm the request within 24 hours of making it, or this link stops working. If you didn't make this request, you can ignore this email and nothing will happen."
+    }
+  },
+  "markdown": {
+    "page": "Page",
+    "price": "Price",
+    "originalPrice": "Original price",
+    "availability": "Availability",
+    "inStock": "In stock",
+    "outOfStock": "Out of stock",
+    "was": "was {price}",
+    "sku": "SKU",
+    "defaultVariant": "Default",
+    "description": "Description",
+    "variants": "Variants",
+    "categories": "Categories",
+    "images": "Images",
+    "subcategories": "Subcategories",
+    "products": "Products",
+    "firstProducts": "The first {shown} of {count} products.",
+    "noProducts": "No products in this category."
   },
   "wholesale": {
     "portalTitle": "Wholesale Portal",
@@ -776,5 +909,13 @@
     "emptyDescription": "When you allow an app to shop for you, it will appear here.",
     "loadError": "We could not load your apps. Refresh the page.",
     "revokeError": "We could not disconnect the app. Try again."
+  },
+  "metadata": {
+    "productsTitle": "Products",
+    "productsDescription": "Browse our full collection of products.",
+    "categoriesTitle": "Categories",
+    "categoriesDescription": "Browse all product categories.",
+    "productNotFound": "Product Not Found",
+    "categoryNotFound": "Category Not Found"
   }
 }

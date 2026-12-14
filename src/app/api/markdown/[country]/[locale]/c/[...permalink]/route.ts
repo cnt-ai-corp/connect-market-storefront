@@ -12,6 +12,7 @@ import {
   markdownErrorResponse,
   markdownNotFound,
   markdownResponse,
+  markdownTranslator,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
 
@@ -63,6 +64,7 @@ export async function GET(
     buildCategoryMarkdown(category, products, {
       pageUrl,
       urlFor: market.urlFor,
+      t: await markdownTranslator(market.locale),
     }),
     { canonicalUrl: pageUrl },
   );

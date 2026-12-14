@@ -1,5 +1,6 @@
 {
   "common": {
+    "card": "Carte",
     "decreaseQuantity": "Diminuer la quantité",
     "increaseQuantity": "Augmenter la quantité",
     "quantity": "Quantité",
@@ -202,10 +203,13 @@
   },
   "navigation": {
     "home": "Accueil",
-    "categories": "Categories",
-    "breadcrumb": "Fil d'Ariane"
+    "categories": "Catégories",
+    "breadcrumb": "Fil d'Ariane",
+    "categoryNavigation": "Navigation par catégorie"
   },
   "checkout": {
+    "expressCheckout": "Paiement express",
+    "failedToLoadPayPal": "Impossible de charger PayPal. Actualisez la page et réessayez.",
     "checkout": "Paiement",
     "orderNumber": "Commande #{number}",
     "checkoutError": "Erreur de paiement",
@@ -282,6 +286,8 @@
     "paypalApproveFirst": "Veuillez approuver le paiement PayPal avant de continuer.",
     "paypalApproved": "Paiement PayPal approuvé. Finalisation de votre commande…",
     "paypalChooseAnother": "PayPal a refusé ce moyen de paiement. Choisissez-en un autre pour réessayer.",
+    "adyenNotLoaded": "Adyen n’est pas encore chargé",
+    "paymentNotStarted": "Impossible de démarrer le paiement. Veuillez réessayer.",
     "paymentDidNotGoThrough": "Le paiement n'a pas abouti. Vérifiez vos informations ou essayez un autre moyen de paiement.",
     "paypalCancelled": "Le paiement PayPal a été annulé.",
     "paypalError": "Une erreur est survenue avec PayPal. Veuillez réessayer.",
@@ -614,7 +620,134 @@
   "expressCheckout": {
     "shipping": "Livraison",
     "finalizingPayment": "Finalisation du paiement…",
-    "or": "ou"
+    "or": "ou",
+    "missingAddress": "Adresse manquante",
+    "submissionFailed": "Impossible d’envoyer les données de paiement",
+    "paymentMethodFailed": "Impossible de créer le moyen de paiement",
+    "noPaymentMethod": "Aucun moyen de paiement disponible",
+    "paymentSessionFailed": "Impossible de démarrer le paiement",
+    "paymentInitFailed": "Impossible de préparer le paiement",
+    "confirmationFailed": "Impossible de confirmer le paiement",
+    "unexpectedError": "Une erreur inattendue s’est produite"
+  },
+  "actionErrors": {
+    "addToCart": "Impossible d’ajouter l’article au panier",
+    "associateCart": "Impossible d’associer le panier",
+    "clearCart": "Impossible de vider le panier",
+    "completeOrder": "Impossible de finaliser la commande",
+    "completePaymentSession": "Impossible de terminer le paiement",
+    "confirmDataRequest": "Impossible de confirmer la demande",
+    "confirmPayment": "Impossible de confirmer le paiement. Veuillez réessayer.",
+    "createAddress": "Impossible de créer l’adresse",
+    "createPayment": "Impossible de créer le paiement",
+    "createPaymentSession": "Impossible de démarrer le paiement",
+    "deleteAddress": "Impossible de supprimer l’adresse",
+    "deleteCard": "Impossible de supprimer la carte",
+    "fetchCart": "Impossible de charger le panier après la modification de l’adresse",
+    "invalidCode": "Le code saisi n’est pas valide",
+    "invalidCredentials": "Adresse e-mail ou mot de passe incorrect",
+    "loadPaymentSession": "Impossible de charger les données de paiement",
+    "noDeliverySelected": "Aucun mode de livraison sélectionné",
+    "orderNotConfirmedYet": "Votre commande n’a pas encore pu être confirmée. Veuillez réessayer dans un instant.",
+    "passwordResetFailed": "Impossible de réinitialiser le mot de passe",
+    "paymentNotSuccessful": "Le paiement a échoué. Veuillez réessayer.",
+    "preparePayment": "Impossible de préparer le paiement",
+    "registrationFailed": "L’inscription a échoué",
+    "removeCartItem": "Impossible de retirer l’article du panier",
+    "removeDiscount": "Impossible de retirer le code de réduction",
+    "removeGiftCard": "Impossible de retirer la carte cadeau",
+    "resolveShipping": "Impossible de calculer la livraison",
+    "savePoNumber": "Impossible d’enregistrer le numéro de bon de commande",
+    "selectDeliveryRate": "Impossible de choisir le tarif de livraison",
+    "updateAddress": "Impossible de modifier l’adresse",
+    "updateAddresses": "Impossible d’enregistrer les adresses",
+    "updateCartItem": "Impossible de modifier l’article du panier",
+    "updateFailed": "Impossible d’enregistrer les modifications",
+    "updateMarket": "Impossible de modifier le marché de la commande",
+    "updatePaymentSession": "Impossible de mettre à jour les données de paiement"
+  },
+  "emails": {
+    "greeting": "Bonjour {name}",
+    "greetingAnonymous": "Bonjour",
+    "item": "Article",
+    "standardShipping": "Livraison standard",
+    "qty": "Qté : {quantity}",
+    "copyLink": "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
+    "orderConfirmation": {
+      "subject": "{store} : confirmation de la commande n° {number}",
+      "preview": "Commande {number} confirmée - {store}",
+      "heading": "Merci pour votre commande, {name} !",
+      "headingAnonymous": "Merci pour votre commande !",
+      "body": "Votre commande <strong>{number}</strong> est confirmée. Nous vous enverrons un autre e-mail lors de son expédition.",
+      "summary": "Récapitulatif de la commande",
+      "subtotal": "Sous-total",
+      "shipping": "Livraison",
+      "discount": "Remise",
+      "tax": "Taxes",
+      "total": "Total",
+      "shippingAddress": "Adresse de livraison",
+      "billingAddress": "Adresse de facturation",
+      "deliveryMethod": "Mode de livraison"
+    },
+    "orderCanceled": {
+      "subject": "{store} : commande n° {number} annulée",
+      "preview": "La commande {number} a été annulée - {store}",
+      "heading": "Commande annulée",
+      "body": "{greeting}, votre commande <strong>{number}</strong> a été annulée. Si vous l’avez payée, vous serez remboursé sur le moyen de paiement d’origine.",
+      "items": "Articles annulés",
+      "total": "Total de la commande",
+      "questions": "Si vous avez des questions, n’hésitez pas à nous contacter."
+    },
+    "shipment": {
+      "subject": "{store} : expédition de la commande n° {number}",
+      "preview": "Votre commande {number} a été expédiée - {store}",
+      "heading": "Votre commande est en route !",
+      "body": "{greeting}, bonne nouvelle ! Votre commande <strong>{number}</strong> a été expédiée.",
+      "title": "Colis {number}",
+      "via": "Expédié par {method}",
+      "tracking": "Numéro de suivi"
+    },
+    "passwordReset": {
+      "subject": "{store} : réinitialisation du mot de passe",
+      "preview": "Réinitialisez votre mot de passe - {store}",
+      "heading": "Réinitialisez votre mot de passe",
+      "body": "Nous avons reçu une demande de réinitialisation de votre mot de passe. Cliquez sur le bouton pour en choisir un nouveau.",
+      "button": "Réinitialiser le mot de passe",
+      "disclaimer": "Ce lien expirera bientôt. Si vous n’avez pas fait cette demande, vous pouvez ignorer cet e-mail."
+    },
+    "dataRequest": {
+      "access": {
+        "subject": "{store} : confirmez votre demande de données",
+        "heading": "Confirmez votre demande de données",
+        "body": "Nous avons reçu une demande de copie des données personnelles que nous détenons à votre sujet. Confirmez-la, puis rouvrez ce lien lorsque le fichier sera prêt à être téléchargé."
+      },
+      "erasure": {
+        "subject": "{store} : confirmez votre demande d’effacement",
+        "heading": "Confirmez votre demande d’effacement",
+        "body": "Nous avons reçu une demande d’effacement définitif des données personnelles que nous détenons à votre sujet, y compris les noms et adresses de vos anciennes commandes. Cette action est irréversible."
+      },
+      "button": "Vérifier et confirmer",
+      "disclaimer": "Confirmez la demande dans les 24 heures, sinon ce lien cessera de fonctionner. Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail : il ne se passera rien."
+    }
+  },
+  "markdown": {
+    "page": "Page",
+    "price": "Prix",
+    "originalPrice": "Prix d’origine",
+    "availability": "Disponibilité",
+    "inStock": "En stock",
+    "outOfStock": "Épuisé",
+    "was": "au lieu de {price}",
+    "sku": "SKU",
+    "defaultVariant": "Par défaut",
+    "description": "Description",
+    "variants": "Variantes",
+    "categories": "Catégories",
+    "images": "Images",
+    "subcategories": "Sous-catégories",
+    "products": "Produits",
+    "firstProducts": "Les {shown} premiers produits sur {count}.",
+    "noProducts": "Aucun produit dans cette catégorie."
   },
   "wholesale": {
     "portalTitle": "Portail grossiste",
@@ -750,31 +883,39 @@
     "backToFirstPage": "Revenir à la première page"
   },
   "agentConsent": {
-    "title": "Connect an app",
-    "heading": "{client} wants to shop for you on Connect Market",
-    "allows": "The app can search products, build your cart, see your orders and delivery addresses.",
-    "cannot": "The app cannot pay for orders, change your profile or delete your account. You always confirm payment yourself.",
-    "redirect": "The answer will be sent to {host}.",
-    "allow": "Allow",
-    "deny": "Deny",
-    "revokeHint": "You can disconnect the app at any time in its settings.",
-    "error": "We could not open this connection request.",
-    "backToAccount": "Back to your account"
+    "title": "Connecter une application",
+    "heading": "{client} souhaite faire vos achats sur Connect Market",
+    "allows": "L’application peut rechercher des produits, composer votre panier et voir vos commandes et adresses de livraison.",
+    "cannot": "L’application ne peut pas payer de commandes, modifier votre profil ni supprimer votre compte. Vous confirmez toujours le paiement vous-même.",
+    "redirect": "La réponse sera envoyée à {host}.",
+    "allow": "Autoriser",
+    "deny": "Refuser",
+    "revokeHint": "Vous pouvez déconnecter l’application à tout moment dans ses paramètres.",
+    "error": "Impossible d’ouvrir cette demande de connexion.",
+    "backToAccount": "Retour à votre compte"
   },
   "connectedApps": {
-    "title": "AI apps",
-    "description": "Apps you allowed to shop for you. Disconnecting one ends its access at once.",
-    "connectedAt": "Connected",
-    "lastUsedAt": "Last used",
-    "notUsedYet": "Not used yet",
-    "disconnect": "Disconnect",
-    "confirmTitle": "Disconnect this app?",
-    "confirmDescription": "{name} will no longer act for you. You will need to approve it again to reconnect.",
-    "confirmDisconnect": "Yes, disconnect",
-    "cancel": "Cancel",
-    "empty": "You have not connected any AI apps yet.",
-    "emptyDescription": "When you allow an app to shop for you, it will appear here.",
-    "loadError": "We could not load your apps. Refresh the page.",
-    "revokeError": "We could not disconnect the app. Try again."
+    "title": "Applications d’IA",
+    "description": "Les applications que vous avez autorisées à faire vos achats. La déconnexion met fin à l’accès immédiatement.",
+    "connectedAt": "Connectée",
+    "lastUsedAt": "Dernière utilisation",
+    "notUsedYet": "Pas encore utilisée",
+    "disconnect": "Déconnecter",
+    "confirmTitle": "Déconnecter cette application ?",
+    "confirmDescription": "{name} n’agira plus pour vous. Il faudra l’autoriser à nouveau pour la reconnecter.",
+    "confirmDisconnect": "Oui, déconnecter",
+    "cancel": "Annuler",
+    "empty": "Vous n’avez encore connecté aucune application d’IA.",
+    "emptyDescription": "Lorsque vous autorisez une application à faire vos achats, elle apparaît ici.",
+    "loadError": "Impossible de charger vos applications. Actualisez la page.",
+    "revokeError": "Impossible de déconnecter l’application. Veuillez réessayer."
+  },
+  "metadata": {
+    "productsTitle": "Produits",
+    "productsDescription": "Parcourez l’ensemble de nos produits.",
+    "categoriesTitle": "Catégories",
+    "categoriesDescription": "Parcourez toutes les catégories de produits.",
+    "productNotFound": "Produit introuvable",
+    "categoryNotFound": "Catégorie introuvable"
   }
 }

@@ -47,29 +47,16 @@ export function normalizeSortKey(key: string): string {
 /**
  * Get a translated sort label.
  * Pass a `t` function from `useTranslations("products")`.
- * Falls back to the raw key if no translator is provided.
+ * Falls back to the raw key when it has no message.
  */
-const SORT_FALLBACK: Record<string, string> = {
-  manual: "Manual",
-  best_selling: "Best Selling",
-  price: "Price (low-high)",
-  "-price": "Price (high-low)",
-  "-available_on": "Newest",
-  available_on: "Oldest",
-  name: "Name (A-Z)",
-  "-name": "Name (Z-A)",
-};
-
-export function getSortLabel(key: string, t?: (key: string) => string): string {
-  const normalized = normalizeSortKey(key);
-  const messageKey = SORT_KEY_TO_MESSAGE[normalized];
-  if (messageKey && t) return t(messageKey);
-  return SORT_FALLBACK[normalized] || key;
+export function getSortLabel(key: string, t: (key: string) => string): string {
+  const messageKey = SORT_KEY_TO_MESSAGE[normalizeSortKey(key)];
+  return messageKey ? t(messageKey) : key;
 }
 
 export function getSortOptionLabel(
   option: { id: string; label?: string | null },
-  t?: (key: string) => string,
+  t: (key: string) => string,
 ): string {
   if (option.label) return option.label;
   return getSortLabel(option.id, t);
@@ -85,16 +72,10 @@ const AVAILABILITY_KEY_TO_MESSAGE: Record<string, string> = {
  * Get a translated availability label.
  * Pass a `t` function from `useTranslations("products")`.
  */
-const AVAILABILITY_FALLBACK: Record<string, string> = {
-  in_stock: "In Stock",
-  out_of_stock: "Out of Stock",
-};
-
 export function getAvailabilityLabel(
   id: string,
-  t?: (key: string) => string,
+  t: (key: string) => string,
 ): string {
   const messageKey = AVAILABILITY_KEY_TO_MESSAGE[id];
-  if (messageKey && t) return t(messageKey);
-  return AVAILABILITY_FALLBACK[id] || id;
+  return messageKey ? t(messageKey) : id;
 }

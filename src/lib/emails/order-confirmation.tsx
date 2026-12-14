@@ -13,6 +13,7 @@ import {
   Section,
   Text,
 } from "react-email";
+import { emailTranslations } from "@/lib/emails/translations";
 import { FALLBACK_STORE_NAME, getStoreUrl } from "@/lib/store";
 
 interface LineItem {
@@ -52,6 +53,7 @@ interface OrderConfirmationEmailProps {
   shippingAddress?: Address;
   billingAddress?: Address;
   deliveryMethodName?: string;
+  locale?: string | null;
 }
 
 export function OrderConfirmationEmail({
@@ -68,28 +70,39 @@ export function OrderConfirmationEmail({
   shippingAddress,
   billingAddress,
   deliveryMethodName,
+  locale,
 }: OrderConfirmationEmailProps) {
-  const firstName = customerName.split(" ")[0] || "there";
+  const firstName = customerName.split(" ")[0];
+  const { locale: lang, t } = emailTranslations(locale);
 
   return (
-    <Html>
+    <Html lang={lang}>
       <Head />
       <Preview>
-        Order {orderNumber} confirmed - {storeName}
+        {t("orderConfirmation.preview", {
+          number: orderNumber,
+          store: storeName,
+        })}
       </Preview>
       <Body style={main}>
         <Container style={container}>
-          <Heading style={heading}>Thanks for your order, {firstName}!</Heading>
+          <Heading style={heading}>
+            {firstName
+              ? t("orderConfirmation.heading", { name: firstName })
+              : t("orderConfirmation.headingAnonymous")}
+          </Heading>
           <Text style={paragraph}>
-            Your order <strong>{orderNumber}</strong> has been confirmed. We'll
-            send you another email when it ships.
+            {t.rich("orderConfirmation.body", {
+              number: orderNumber,
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </Text>
 
           <Hr style={hr} />
 
           {/* Order Items */}
           <Heading as="h2" style={subheading}>
-            Order Summary
+            {t("orderConfirmation.summary")}
           </Heading>
           <Section>
             {items.map((item, index) => (
@@ -128,7 +141,9 @@ export function OrderConfirmationEmail({
                   {item.options_text && (
                     <Text style={itemOptions}>{item.options_text}</Text>
                   )}
-                  <Text style={itemOptions}>Qty: {item.quantity}</Text>
+                  <Text style={itemOptions}>
+                    {t("qty", { quantity: item.quantity })}
+                  </Text>
                 </Column>
                 <Column style={itemPriceCol}>
                   <Text style={itemPrice}>{item.display_total}</Text>
@@ -142,11 +157,15 @@ export function OrderConfirmationEmail({
           {/* Totals */}
           <Section style={totalsSection}>
             <Row>
-              <Column style={totalsLabel}>Subtotal</Column>
+              <Column style={totalsLabel}>
+                {t("orderConfirmation.subtotal")}
+              </Column>
               <Column style={totalsValue}>{displayItemTotal}</Column>
             </Row>
             <Row>
-              <Column style={totalsLabel}>Shipping</Column>
+              <Column style={totalsLabel}>
+                {t("orderConfirmation.shipping")}
+              </Column>
               <Column style={totalsValue}>{displayDeliveryTotal}</Column>
             </Row>
             {displayDiscountTotal &&
@@ -154,7 +173,9 @@ export function OrderConfirmationEmail({
                 displayDiscountTotal.replace(/[^0-9.-]/g, ""),
               ) !== 0 && (
                 <Row>
-                  <Column style={totalsLabel}>Discount</Column>
+                  <Column style={totalsLabel}>
+                    {t("orderConfirmation.discount")}
+                  </Column>
                   <Column style={{ ...totalsValue, color: "#16a34a" }}>
                     {displayDiscountTotal}
                   </Column>
@@ -163,12 +184,14 @@ export function OrderConfirmationEmail({
             {Number.parseFloat(displayTaxTotal.replace(/[^0-9.-]/g, "")) >
               0 && (
               <Row>
-                <Column style={totalsLabel}>Tax</Column>
+                <Column style={totalsLabel}>
+                  {t("orderConfirmation.tax")}
+                </Column>
                 <Column style={totalsValue}>{displayTaxTotal}</Column>
               </Row>
             )}
             <Row style={totalRow}>
-              <Column style={totalLabel}>Total</Column>
+              <Column style={totalLabel}>{t("orderConfirmation.total")}</Column>
               <Column style={totalValue}>{displayTotal}</Column>
             </Row>
           </Section>
@@ -180,13 +203,17 @@ export function OrderConfirmationEmail({
             <Row>
               {shippingAddress && (
                 <Column style={addressCol}>
-                  <Text style={addressHeading}>Shipping Address</Text>
+                  <Text style={addressHeading}>
+                    {t("orderConfirmation.shippingAddress")}
+                  </Text>
                   <AddressBlock address={shippingAddress} />
                 </Column>
               )}
               {billingAddress && (
                 <Column style={addressCol}>
-                  <Text style={addressHeading}>Billing Address</Text>
+                  <Text style={addressHeading}>
+                    {t("orderConfirmation.billingAddress")}
+                  </Text>
                   <AddressBlock address={billingAddress} />
                 </Column>
               )}
@@ -195,7 +222,9 @@ export function OrderConfirmationEmail({
 
           {deliveryMethodName && (
             <Section>
-              <Text style={addressHeading}>Delivery Method</Text>
+              <Text style={addressHeading}>
+                {t("orderConfirmation.deliveryMethod")}
+              </Text>
               <Text style={addressText}>{deliveryMethodName}</Text>
             </Section>
           )}

@@ -11,7 +11,7 @@ import {
   completeCheckoutPaymentSession,
   createCheckoutPaymentSession,
 } from "@/lib/data/payment";
-import { actionResult } from "@/lib/data/utils";
+import { actionError, actionResult } from "@/lib/data/utils";
 
 export interface ExpressCheckoutPartialAddress {
   city: string;
@@ -42,11 +42,11 @@ export async function expressCheckoutResolveShipping(
     const cart = await getCheckoutOrder(cartId);
 
     if (!cart) {
-      throw new Error("Failed to fetch cart after address update");
+      throw new Error(await actionError("fetchCart"));
     }
 
     return { cart };
-  }, "Failed to resolve shipping");
+  }, "resolveShipping");
 }
 
 export async function expressCheckoutSelectRates(
@@ -65,11 +65,11 @@ export async function expressCheckoutSelectRates(
     }
 
     if (!cart) {
-      throw new Error("No fulfillment selections provided");
+      throw new Error(await actionError("noDeliverySelected"));
     }
 
     return { cart };
-  }, "Failed to select shipping rates");
+  }, "selectDeliveryRate");
 }
 
 export async function expressCheckoutPreparePayment(
@@ -98,7 +98,7 @@ export async function expressCheckoutPreparePayment(
     }
 
     return { cart: result.cart };
-  }, "Failed to prepare payment");
+  }, "preparePayment");
 }
 
 export async function expressCheckoutCreateSession(
@@ -132,5 +132,5 @@ export async function expressCheckoutFinalize(
     }
 
     return { order: orderResult.order };
-  }, "Failed to finalize order");
+  }, "completeOrder");
 }

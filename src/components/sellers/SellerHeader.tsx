@@ -17,6 +17,7 @@ export async function SellerHeader({
   locale,
 }: SellerHeaderProps): Promise<React.JSX.Element> {
   const t = await getTranslations({ locale, namespace: "sellers" });
+  const tn = await getTranslations({ locale, namespace: "navigation" });
   const logo = seller.square_logo_url || seller.logo_url;
   const policies = (seller.policies ?? []).filter(
     (policy) => policy.body_html || policy.body,
@@ -38,7 +39,7 @@ export async function SellerHeader({
       </div>
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="pt-4">
+        <nav aria-label={tn("breadcrumb")} className="pt-4">
           <ol className="flex items-center gap-1 text-sm text-gray-500">
             <li>
               <Link href={`${basePath}/sellers`} className="hover:underline">

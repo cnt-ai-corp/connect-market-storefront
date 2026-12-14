@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
@@ -25,9 +26,16 @@ export async function generateCategoriesMetadata({
       })
     : undefined;
 
+  const t = await getTranslations({
+    locale: locale as Locale,
+    namespace: "metadata",
+  });
+  const title = t("categoriesTitle");
+  const description = t("categoriesDescription");
+
   return {
-    title: "Categories",
-    description: "Browse all product categories.",
+    title,
+    description,
     ...(canonicalUrl
       ? {
           alternates: {
@@ -37,8 +45,8 @@ export async function generateCategoriesMetadata({
         }
       : {}),
     openGraph: {
-      title: "Categories",
-      description: "Browse all product categories.",
+      title,
+      description,
       ...(canonicalUrl ? { url: canonicalUrl } : {}),
       type: "website",
     },

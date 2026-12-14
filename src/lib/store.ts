@@ -46,14 +46,14 @@ export const FALLBACK_STORE_NAME = "Connect Market";
  * Get the default country ISO code (lowercase).
  */
 export function getDefaultCountry(): string {
-  return (process.env.NEXT_PUBLIC_DEFAULT_COUNTRY || "us").toLowerCase();
+  return (process.env.NEXT_PUBLIC_DEFAULT_COUNTRY || "ru").toLowerCase();
 }
 
 /**
  * Get the default locale code.
  */
 export function getDefaultLocale(): string {
-  return process.env.NEXT_PUBLIC_DEFAULT_LOCALE || "en";
+  return process.env.NEXT_PUBLIC_DEFAULT_LOCALE || "ru";
 }
 
 /**

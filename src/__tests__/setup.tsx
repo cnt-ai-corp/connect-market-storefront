@@ -1,6 +1,29 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
 
+// next-intl/server only runs as a React Server Component: translate from the
+// real message files instead. A test can still mock it its own way.
+vi.mock("next-intl/server", async () => {
+  // The actual module: some tests mock `next-intl` for their components.
+  const { createTranslator } =
+    await vi.importActual<typeof import("next-intl")>("next-intl");
+  const { loadMessages } = await import("@/i18n/locales");
+  return {
+    getTranslations: async ({
+      locale,
+      namespace,
+    }: {
+      locale: "ru";
+      namespace: "actionErrors";
+    }) =>
+      createTranslator({
+        locale,
+        messages: await loadMessages(locale),
+        namespace,
+      }),
+  };
+});
+
 // Mock next/navigation
 vi.mock("next/navigation", () => ({
   useRouter: () => ({

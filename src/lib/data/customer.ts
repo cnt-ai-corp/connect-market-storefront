@@ -21,7 +21,7 @@ import {
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
-import { actionResult } from "./utils";
+import { actionResult, errorText } from "./utils";
 
 /**
  * Fetch the current customer with automatic token refresh. Throws on any
@@ -138,8 +138,7 @@ export async function login(
   } catch (error) {
     return {
       success: false,
-      error:
-        error instanceof Error ? error.message : "Invalid email or password",
+      error: await errorText(error, "invalidCredentials"),
     };
   }
 }
@@ -174,7 +173,7 @@ export async function register(params: {
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Registration failed",
+      error: await errorText(error, "registrationFailed"),
     };
   }
 }
@@ -239,7 +238,7 @@ export async function resetPassword(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Password reset failed",
+      error: await errorText(error, "passwordResetFailed"),
     };
   }
 }
@@ -264,5 +263,5 @@ export async function updateCustomer(data: {
     }
     updateTag("customer");
     return { customer };
-  }, "Update failed");
+  }, "updateFailed");
 }

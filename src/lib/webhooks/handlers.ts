@@ -8,7 +8,8 @@ import { OrderConfirmationEmail } from "@/lib/emails/order-confirmation";
 import { PasswordResetEmail } from "@/lib/emails/password-reset";
 import { sendEmail } from "@/lib/emails/send";
 import { ShipmentShippedEmail } from "@/lib/emails/shipment-shipped";
-import { getStoreUrl } from "@/lib/store";
+import { emailTranslations } from "@/lib/emails/translations";
+import { getDefaultLocale, getStoreUrl } from "@/lib/store";
 
 const SITE_URL = getStoreUrl();
 
@@ -41,9 +42,18 @@ function markProcessed(eventId: string): void {
   PROCESSED_EVENTS.add(eventId);
 }
 
+/** The language of an order's email: the order's own, else the default. */
+function orderTranslations(order: Order) {
+  return emailTranslations(order.locale || getDefaultLocale());
+}
+
 /** Formats an order amount in the order's currency and language. */
 function orderMoney(order: Order, amount: string | null | undefined): string {
-  return formatMoney(amount, order.currency, order.locale);
+  return formatMoney(
+    amount,
+    order.currency,
+    order.locale || orderTranslations(order).locale,
+  );
 }
 
 /**
@@ -54,6 +64,7 @@ export async function handleOrderPlaced(event: WebhookEvent<"order.placed">) {
   const order = event.data;
   if (!order.email) return;
   const { name: storeName } = await getStore(order.locale ?? undefined);
+  const { locale, t } = orderTranslations(order);
 
   const customerName =
     order.shipping_address?.full_name || order.billing_address?.full_name || "";
@@ -70,8 +81,12 @@ export async function handleOrderPlaced(event: WebhookEvent<"order.placed">) {
 
   await sendEmail({
     to: order.email,
-    subject: `${storeName} Order Confirmation #${order.number}`,
+    subject: t("orderConfirmation.subject", {
+      store: storeName,
+      number: order.number,
+    }),
     react: createElement(OrderConfirmationEmail, {
+      locale,
       storeName,
       orderNumber: order.number,
       customerName,
@@ -80,9 +95,12 @@ export async function handleOrderPlaced(event: WebhookEvent<"order.placed">) {
         slug: item.slug,
         quantity: item.quantity,
         options_text: item.options_text,
-        display_price: formatMoney(item.price, item.currency, order.locale, {
-          unitPrice: true,
-        }),
+        display_price: formatMoney(
+          item.price,
+          item.currency,
+          order.locale || locale,
+          { unitPrice: true },
+        ),
         display_total: orderMoney(order, item.total),
         thumbnail_url: item.thumbnail_url,
       })),
@@ -112,14 +130,19 @@ export async function handleOrderCanceled(
   const order = event.data;
   if (!order.email) return;
   const { name: storeName } = await getStore(order.locale ?? undefined);
+  const { locale, t } = orderTranslations(order);
 
   const customerName =
     order.shipping_address?.full_name || order.billing_address?.full_name || "";
 
   await sendEmail({
     to: order.email,
-    subject: `${storeName} Order Canceled #${order.number}`,
+    subject: t("orderCanceled.subject", {
+      store: storeName,
+      number: order.number,
+    }),
     react: createElement(OrderCanceledEmail, {
+      locale,
       storeName,
       orderNumber: order.number,
       customerName,
@@ -150,6 +173,7 @@ export async function handleOrderFulfilled(
   if (isAlreadyProcessed(event.id)) return;
   const order = event.data;
   if (!order.email) return;
+  const { locale, t } = orderTranslations(order);
 
   const customerName =
     order.shipping_address?.full_name || order.billing_address?.full_name || "";
@@ -164,7 +188,7 @@ export async function handleOrderFulfilled(
           (li) => li.id === fi.item_id || li.variant_id === fi.variant_id,
         );
         return {
-          name: lineItem?.name || "Item",
+          name: lineItem?.name || t("item"),
           slug: lineItem?.slug,
           quantity: fi.quantity,
           options_text: lineItem?.options_text,
@@ -177,7 +201,7 @@ export async function handleOrderFulfilled(
         tracking: fulfillment.tracking,
         tracking_url: fulfillment.tracking_url,
         delivery_method_name:
-          fulfillment.delivery_method?.name || "Standard Shipping",
+          fulfillment.delivery_method?.name || t("standardShipping"),
         display_cost: orderMoney(order, fulfillment.cost),
         items: shippedItems,
       };
@@ -188,8 +212,12 @@ export async function handleOrderFulfilled(
 
   await sendEmail({
     to: order.email,
-    subject: `${storeName} Shipment Notification #${order.number}`,
+    subject: t("shipment.subject", {
+      store: storeName,
+      number: order.number,
+    }),
     react: createElement(ShipmentShippedEmail, {
+      locale,
       storeName,
       orderNumber: order.number,
       customerName,
@@ -223,14 +251,17 @@ export async function handlePasswordReset(
     );
   }
   const { name: storeName } = await getStore();
+  // The payload names no language.
+  const { locale, t } = emailTranslations(getDefaultLocale());
   const url = new URL(redirect_url ?? "/account/reset-password", SITE_URL);
   url.searchParams.set("token", reset_token);
   const resetUrl = url.toString();
 
   await sendEmail({
     to: email,
-    subject: `${storeName} Password Reset`,
+    subject: t("passwordReset.subject", { store: storeName }),
     react: createElement(PasswordResetEmail, {
+      locale,
       storeName,
       resetUrl,
     }),
@@ -265,15 +296,18 @@ export async function handleDataRequestConfirmation(
     SITE_URL,
   );
   url.searchParams.set("token", confirmation_token);
-  const erasure = kind === "erasure";
+  const requestKind = kind === "erasure" ? "erasure" : "access";
+  // The payload names no language.
+  const { locale, t } = emailTranslations(getDefaultLocale());
 
   await sendEmail({
     to: email,
-    subject: `${storeName} ${erasure ? "Confirm Your Erasure Request" : "Confirm Your Data Request"}`,
+    subject: t(`dataRequest.${requestKind}.subject`, { store: storeName }),
     react: createElement(DataRequestConfirmationEmail, {
+      locale,
       storeName,
       confirmUrl: url.toString(),
-      kind: erasure ? "erasure" : "access",
+      kind: requestKind,
     }),
   });
 

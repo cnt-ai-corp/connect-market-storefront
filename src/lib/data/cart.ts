@@ -149,7 +149,7 @@ export async function clearCart(surface: Surface = DEFAULT_SURFACE) {
     await clearCartCookies(surface);
     updateTag(cartTag(surface));
     return {};
-  }, "Failed to clear cart");
+  }, "clearCart");
 }
 
 export async function addToCart(
@@ -170,7 +170,7 @@ export async function addToCart(
 
     updateTag(cartTag(surface));
     return { cart: updatedCart };
-  }, "Failed to add item to cart");
+  }, "addToCart");
 }
 
 export async function updateCartItem(
@@ -191,7 +191,7 @@ export async function updateCartItem(
 
     updateTag(cartTag(surface));
     return { cart };
-  }, "Failed to update cart item");
+  }, "updateCartItem");
 }
 
 export async function removeCartItem(
@@ -210,7 +210,7 @@ export async function removeCartItem(
 
     updateTag(cartTag(surface));
     return { cart };
-  }, "Failed to remove cart item");
+  }, "removeCartItem");
 }
 
 export async function associateCartWithUser(
@@ -234,5 +234,5 @@ export async function associateCartWithUser(
       updateTag(cartTag(surface));
     }
     return {};
-  }, "Failed to associate cart");
+  }, "associateCart");
 }

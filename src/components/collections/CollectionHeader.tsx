@@ -16,6 +16,7 @@ export async function CollectionHeader({
   locale,
 }: CollectionHeaderProps): Promise<React.JSX.Element> {
   const t = await getTranslations({ locale, namespace: "collections" });
+  const tn = await getTranslations({ locale, namespace: "navigation" });
   // Over a merchant image the text goes light on a dark scrim, so it stays
   // readable whatever the image looks like.
   const hasImage = Boolean(collection.image_url);
@@ -36,7 +37,7 @@ export async function CollectionHeader({
         />
       )}
       <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="mb-4">
+        <nav aria-label={tn("breadcrumb")} className="mb-4">
           <ol
             className={`flex items-center gap-1 text-sm ${hasImage ? "text-white/80" : "text-gray-500"}`}
           >

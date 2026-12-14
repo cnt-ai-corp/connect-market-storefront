@@ -17,7 +17,8 @@ export function getCardIconType(ccType: string): PaymentType {
   return CC_TYPE_MAP[ccType.toLowerCase()] ?? "Generic";
 }
 
-export function getCardLabel(ccType: string): string {
+/** `fallback` is the translated word for a card whose brand is unknown. */
+export function getCardLabel(ccType: string, fallback: string): string {
   switch (ccType.toLowerCase()) {
     case "visa":
       return "Visa";
@@ -38,6 +39,6 @@ export function getCardLabel(ccType: string): string {
     case "unionpay":
       return "UnionPay";
     default:
-      return ccType || "Card";
+      return ccType || fallback;
   }
 }

@@ -1,6 +1,7 @@
 import type { Category, Collection } from "@spree/sdk";
 import Link from "next/link";
 import { connection } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { cache, Suspense } from "react";
 import { Footer, FooterCategoryLinks } from "@/components/layout/Footer";
 import { Header, HeaderMobileMenu } from "@/components/layout/Header";
@@ -149,8 +150,13 @@ async function StorefrontCategoryNavigation({
 
   if (rootCategories.length === 0) return null;
 
+  const t = await getTranslations({
+    locale: locale as Locale,
+    namespace: "navigation",
+  });
+
   return (
-    <nav aria-label="Category navigation" className="sr-only">
+    <nav aria-label={t("categoryNavigation")} className="sr-only">
       <CategoryLinks categories={rootCategories} basePath={basePath} />
     </nav>
   );

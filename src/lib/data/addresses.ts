@@ -35,7 +35,7 @@ export async function createAddress(address: AddressCreateParams) {
     });
     updateTag("addresses");
     return { address: result };
-  }, "Failed to create address");
+  }, "createAddress");
 }
 
 export async function updateAddress(id: string, address: AddressUpdateParams) {
@@ -45,7 +45,7 @@ export async function updateAddress(id: string, address: AddressUpdateParams) {
     });
     updateTag("addresses");
     return { address: result };
-  }, "Failed to update address");
+  }, "updateAddress");
 }
 
 export async function deleteAddress(id: string) {
@@ -55,5 +55,5 @@ export async function deleteAddress(id: string) {
     });
     updateTag("addresses");
     return {};
-  }, "Failed to delete address");
+  }, "deleteAddress");
 }

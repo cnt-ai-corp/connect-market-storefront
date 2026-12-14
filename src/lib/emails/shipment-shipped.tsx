@@ -14,6 +14,7 @@ import {
   Section,
   Text,
 } from "react-email";
+import { emailTranslations } from "@/lib/emails/translations";
 import { FALLBACK_STORE_NAME, getStoreUrl } from "@/lib/store";
 
 interface ShippedItem {
@@ -39,6 +40,7 @@ interface ShipmentShippedEmailProps {
   storeName?: string;
   storeUrl?: string;
   shipments: Shipment[];
+  locale?: string | null;
 }
 
 export function ShipmentShippedEmail({
@@ -47,21 +49,28 @@ export function ShipmentShippedEmail({
   storeName = FALLBACK_STORE_NAME,
   storeUrl = getStoreUrl(),
   shipments,
+  locale,
 }: ShipmentShippedEmailProps) {
-  const firstName = customerName.split(" ")[0] || "there";
+  const firstName = customerName.split(" ")[0];
+  const { locale: lang, t } = emailTranslations(locale);
 
   return (
-    <Html>
+    <Html lang={lang}>
       <Head />
       <Preview>
-        Your order {orderNumber} has shipped - {storeName}
+        {t("shipment.preview", { number: orderNumber, store: storeName })}
       </Preview>
       <Body style={main}>
         <Container style={container}>
-          <Heading style={heading}>Your order is on its way!</Heading>
+          <Heading style={heading}>{t("shipment.heading")}</Heading>
           <Text style={paragraph}>
-            Hi {firstName}, great news! Your order{" "}
-            <strong>{orderNumber}</strong> has been shipped.
+            {t.rich("shipment.body", {
+              greeting: firstName
+                ? t("greeting", { name: firstName })
+                : t("greetingAnonymous"),
+              number: orderNumber,
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </Text>
 
           {shipments.map((shipment) => (
@@ -69,16 +78,16 @@ export function ShipmentShippedEmail({
               <Hr style={hr} />
 
               <Heading as="h2" style={subheading}>
-                Shipment {shipment.number}
+                {t("shipment.title", { number: shipment.number })}
               </Heading>
 
               <Text style={paragraph}>
-                Shipped via {shipment.delivery_method_name}
+                {t("shipment.via", { method: shipment.delivery_method_name })}
               </Text>
 
               {shipment.tracking && (
                 <Section style={trackingSection}>
-                  <Text style={trackingLabel}>Tracking Number</Text>
+                  <Text style={trackingLabel}>{t("shipment.tracking")}</Text>
                   {shipment.tracking_url ? (
                     <Button href={shipment.tracking_url} style={trackingButton}>
                       {shipment.tracking}
@@ -127,7 +136,9 @@ export function ShipmentShippedEmail({
                       {item.options_text && (
                         <Text style={itemOptions}>{item.options_text}</Text>
                       )}
-                      <Text style={itemOptions}>Qty: {item.quantity}</Text>
+                      <Text style={itemOptions}>
+                        {t("qty", { quantity: item.quantity })}
+                      </Text>
                     </Column>
                   </Row>
                 ))}

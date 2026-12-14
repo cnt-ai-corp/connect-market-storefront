@@ -9,6 +9,7 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
+  getLocaleOptions: async () => ({ locale: "ru", country: "ru" }),
 }));
 
 import { confirmDataRequest, getDataRequest } from "../data-requests";
@@ -81,6 +82,26 @@ describe("data requests", () => {
     expect(result).toEqual({
       success: false,
       error: "This confirmation link has expired or is no longer valid",
+    });
+  });
+
+  it("answers in the buyer's language when the failure has no message", async () => {
+    mockClient.dataRequests.confirm.mockRejectedValue("boom");
+
+    await expect(confirmDataRequest("signed-token")).resolves.toEqual({
+      success: false,
+      error: "Не удалось подтвердить запрос",
+    });
+  });
+
+  it("does not show a buyer the English of a network failure", async () => {
+    mockClient.dataRequests.confirm.mockRejectedValue(
+      new TypeError("fetch failed"),
+    );
+
+    await expect(confirmDataRequest("signed-token")).resolves.toEqual({
+      success: false,
+      error: "Не удалось подтвердить запрос",
     });
   });
 });

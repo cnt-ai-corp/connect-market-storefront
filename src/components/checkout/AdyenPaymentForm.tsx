@@ -99,6 +99,8 @@ export function AdyenPaymentForm({
   onShopperActionRef.current = onShopperAction;
   const didNotGoThroughRef = useRef("");
   didNotGoThroughRef.current = t("paymentDidNotGoThrough");
+  const tRef = useRef(t);
+  tRef.current = t;
   const latestAmountRef = useRef(amount);
   latestAmountRef.current = amount;
   // What Drop-in shows; a session starts at the amount it was created for.
@@ -121,7 +123,7 @@ export function AdyenPaymentForm({
         return {};
       }
       if (!dropinRef.current) {
-        return { error: "Adyen has not loaded yet" };
+        return { error: tRef.current("adyenNotLoaded") };
       }
       showShopperAction(false);
       // Invalid fields get Drop-in's own messages and no callback at all.
@@ -138,7 +140,7 @@ export function AdyenPaymentForm({
           error:
             err instanceof Error
               ? err.message
-              : "An error occurred during payment.",
+              : tRef.current("paymentProcessingError"),
         };
       }
       // The Drop-in will handle the rest via onPaymentCompleted.
@@ -221,7 +223,7 @@ export function AdyenPaymentForm({
                 setError(
                   err instanceof Error
                     ? err.message
-                    : "The payment could not be started. Please try again.",
+                    : tRef.current("paymentNotStarted"),
                 );
                 actions.reject();
                 onFailedRef.current("ended");
@@ -255,7 +257,7 @@ export function AdyenPaymentForm({
           },
           onError: (err: any) => {
             showShopperAction(false);
-            const msg = err?.message || "An error occurred during payment.";
+            const msg = err?.message || tRef.current("paymentProcessingError");
             setError(msg);
             onFailedRef.current("ended");
           },
@@ -282,7 +284,7 @@ export function AdyenPaymentForm({
           setError(
             err instanceof Error
               ? err.message
-              : "Failed to initialize payment form.",
+              : tRef.current("failedToInitPayment"),
           );
         }
       }

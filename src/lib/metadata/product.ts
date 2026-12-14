@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getCachedProduct, PRODUCT_METADATA_EXPAND } from "@/lib/data/cached";
 import { cachedGetProduct } from "@/lib/data/products";
 import { markdownUrl } from "@/lib/markdown/rewrites";
@@ -26,7 +27,11 @@ export async function generateProductMetadata({
   try {
     product = await getCachedProduct(slug, PRODUCT_METADATA_EXPAND);
   } catch {
-    return { title: "Product Not Found" };
+    const t = await getTranslations({
+      locale: locale as Locale,
+      namespace: "metadata",
+    });
+    return { title: t("productNotFound") };
   }
 
   const title = product.meta_title || product.name;

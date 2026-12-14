@@ -19,6 +19,7 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
+  getLocaleOptions: async () => ({ locale: "en", country: "us" }),
   withAuthRefresh: vi.fn(
     async (fn: (options: { token: string }) => Promise<unknown>) => {
       return fn({ token: "jwt-token" });

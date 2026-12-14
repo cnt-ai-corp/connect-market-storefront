@@ -15,6 +15,7 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
+  getLocaleOptions: async () => ({ locale: "en", country: "us" }),
   getClientForSurface: () => mockClient,
   cacheTagSuffix: () => "",
   DEFAULT_SURFACE: "dtc",

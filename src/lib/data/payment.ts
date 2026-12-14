@@ -15,7 +15,7 @@ import {
   resolveSurfaceForCart,
   resolveSurfaceForCartVerified,
 } from "./checkout";
-import { actionResult } from "./utils";
+import { actionError, actionResult, errorText } from "./utils";
 
 function checkoutTag(surface: Surface): string {
   return `checkout${cacheTagSuffix(surface)}`;
@@ -46,7 +46,7 @@ export async function createCheckoutPaymentSession(
     );
     updateTag(checkoutTag(surface));
     return { session };
-  }, "Failed to create payment session");
+  }, "createPaymentSession");
 }
 
 /**
@@ -68,7 +68,7 @@ export async function updateCheckoutPaymentSession(
     ).carts.paymentSessions.update(id, sessionId, params, options);
     updateTag(checkoutTag(surface));
     return { session };
-  }, "Failed to update payment session");
+  }, "updatePaymentSession");
 }
 
 /**
@@ -90,7 +90,7 @@ export async function createDirectPayment(
     );
     updateTag(checkoutTag(surface));
     return { payment };
-  }, "Failed to create payment");
+  }, "createPayment");
 }
 
 /** Reads a payment session, e.g. to see whether it is still open after a failed completion. */
@@ -106,7 +106,7 @@ export async function getCheckoutPaymentSession(
       surface,
     ).carts.paymentSessions.get(id, sessionId, options);
     return { session };
-  }, "Failed to load payment session");
+  }, "loadPaymentSession");
 }
 
 export async function completeCheckoutPaymentSession(
@@ -123,7 +123,7 @@ export async function completeCheckoutPaymentSession(
     ).carts.paymentSessions.complete(id, sessionId, params, options);
     updateTag(checkoutTag(surface));
     return { session };
-  }, "Failed to complete payment session");
+  }, "completePaymentSession");
 }
 
 /**
@@ -170,10 +170,7 @@ export async function completeCheckoutOrder(
         if (status === 422 && !completedOrder) {
           return {
             success: false as const,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to complete order",
+            error: await errorText(error, "completeOrder"),
           };
         }
         return { success: true as const, order: completedOrder };
@@ -181,8 +178,7 @@ export async function completeCheckoutOrder(
     }
     return {
       success: false as const,
-      error:
-        error instanceof Error ? error.message : "Failed to complete order",
+      error: await errorText(error, "completeOrder"),
     };
   }
 }
@@ -211,7 +207,7 @@ export async function confirmPaymentAndCompleteCart(
     // retry once the backend recovers.
     return {
       success: false,
-      error: "Couldn't confirm your order yet. Please try again in a moment.",
+      error: await actionError("orderNotConfirmedYet"),
     };
   }
   const surface = verifiedSurface;
@@ -244,7 +240,7 @@ export async function confirmPaymentAndCompleteCart(
       if (completeResult.status === "failed") {
         return {
           success: false,
-          error: "Payment was not successful. Please try again.",
+          error: await actionError("paymentNotSuccessful"),
         };
       }
     } else if (redirectResult) {
@@ -267,7 +263,7 @@ export async function confirmPaymentAndCompleteCart(
       if (completeResult.status === "failed") {
         return {
           success: false,
-          error: "Payment was not successful. Please try again.",
+          error: await actionError("paymentNotSuccessful"),
         };
       }
     }
@@ -282,10 +278,7 @@ export async function confirmPaymentAndCompleteCart(
   } catch (error) {
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to confirm payment. Please try again.",
+      error: await errorText(error, "confirmPayment"),
     };
   }
 }

@@ -40,6 +40,6 @@ export async function confirmDataRequest(token: string) {
     async () => ({
       dataRequest: await getClient().dataRequests.confirm(token),
     }),
-    "Could not confirm the request",
+    "confirmDataRequest",
   );
 }

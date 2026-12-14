@@ -8,6 +8,7 @@ import {
   markdownErrorResponse,
   markdownNotFound,
   markdownResponse,
+  markdownTranslator,
   resolveMarkdownMarket,
 } from "@/lib/markdown/response";
 import { DEFAULT_SURFACE, isMarketplaceEnabled } from "@/lib/spree";
@@ -48,7 +49,11 @@ export async function GET(
 
   const pageUrl = market.urlFor(`/products/${product.slug}`);
   return markdownResponse(
-    buildProductMarkdown(product, { pageUrl, urlFor: market.urlFor }),
+    buildProductMarkdown(product, {
+      pageUrl,
+      urlFor: market.urlFor,
+      t: await markdownTranslator(market.locale),
+    }),
     { canonicalUrl: pageUrl },
   );
 }

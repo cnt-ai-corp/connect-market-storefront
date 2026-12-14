@@ -87,6 +87,8 @@ export function PayPalPaymentForm({
     PayPalButtons: typeof import("@paypal/react-paypal-js")["PayPalButtons"];
   } | null>(null);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   const confirmPaymentRef = useRef(confirmPayment);
@@ -113,11 +115,8 @@ export function PayPalPaymentForm({
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load PayPal. Please refresh and try again.",
-        );
+        console.error("Failed to load the PayPal SDK:", err);
+        setLoadFailed(true);
       });
 
     return () => {
@@ -130,6 +129,15 @@ export function PayPalPaymentForm({
   onApprovedRef.current = onApproved;
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
+
+  if (loadFailed) {
+    return (
+      <Alert variant="destructive" className="mt-3">
+        <CircleAlert />
+        <AlertDescription>{t("failedToLoadPayPal")}</AlertDescription>
+      </Alert>
+    );
+  }
 
   if (!PayPalSDK) {
     return (

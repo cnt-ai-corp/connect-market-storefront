@@ -21,7 +21,7 @@ import {
 } from "@/lib/spree";
 import { getCart } from "./cart";
 import { getOrder } from "./orders";
-import { actionResult, withFallback } from "./utils";
+import { actionResult, errorText, withFallback } from "./utils";
 import { getWholesaleChannel } from "./wholesale";
 
 /**
@@ -180,7 +180,7 @@ export async function updateOrderAddresses(
     );
     updateTag(checkoutTag(surface));
     return { cart };
-  }, "Failed to update addresses");
+  }, "updateAddresses");
 }
 
 export async function updateCartPoNumber(cartId: string, poNumber: string) {
@@ -195,7 +195,7 @@ export async function updateCartPoNumber(cartId: string, poNumber: string) {
     );
     updateTag(checkoutTag(surface));
     return { cart };
-  }, "Failed to save the purchase order number");
+  }, "savePoNumber");
 }
 
 export async function updateCartMarket(
@@ -213,7 +213,7 @@ export async function updateCartMarket(
     );
     updateTag(checkoutTag(surface));
     return { cart };
-  }, "Failed to update order market");
+  }, "updateMarket");
 }
 
 export async function selectDeliveryRate(
@@ -233,7 +233,7 @@ export async function selectDeliveryRate(
     );
     updateTag(checkoutTag(surface));
     return { cart };
-  }, "Failed to select delivery rate");
+  }, "selectDeliveryRate");
 }
 
 /**
@@ -260,7 +260,10 @@ export async function applyCode(cartId: string, code: string) {
       (discountError.status === 422 || discountError.status === 404);
 
     if (!isNotFound) {
-      return { success: false, error: errorMessage(discountError) } as const;
+      return {
+        success: false,
+        error: await errorText(discountError, "invalidCode"),
+      } as const;
     }
 
     // Discount code not found — try gift card
@@ -280,16 +283,13 @@ export async function applyCode(cartId: string, code: string) {
 
       return {
         success: false,
-        error: isGiftCardNotFound
-          ? errorMessage(discountError)
-          : errorMessage(giftCardError),
+        error: await errorText(
+          isGiftCardNotFound ? discountError : giftCardError,
+          "invalidCode",
+        ),
       } as const;
     }
   }
-}
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "The entered code is not valid";
 }
 
 export async function removeDiscountCode(cartId: string, code: string) {
@@ -305,7 +305,7 @@ export async function removeDiscountCode(cartId: string, code: string) {
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));
     return { cart };
-  }, "Failed to remove discount code");
+  }, "removeDiscount");
 }
 
 export async function removeGiftCard(cartId: string, giftCardId: string) {
@@ -321,5 +321,5 @@ export async function removeGiftCard(cartId: string, giftCardId: string) {
     updateTag(checkoutTag(surface));
     updateTag(cartTag(surface));
     return { cart };
-  }, "Failed to remove gift card");
+  }, "removeGiftCard");
 }

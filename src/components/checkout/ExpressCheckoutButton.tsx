@@ -254,7 +254,7 @@ function ExpressCheckoutInner({
         const billAddr = billing?.address || shipping?.address;
 
         if (!shipAddr || !billAddr) {
-          fail("invalid_shipping_address", "Missing address");
+          fail("invalid_shipping_address", t("missingAddress"));
           return;
         }
 
@@ -272,10 +272,7 @@ function ExpressCheckoutInner({
 
         const submitResult = await elements.submit();
         if (submitResult.error) {
-          fail(
-            "fail",
-            submitResult.error.message || "Payment submission failed",
-          );
+          fail("fail", submitResult.error.message || t("submissionFailed"));
           return;
         }
 
@@ -284,7 +281,7 @@ function ExpressCheckoutInner({
         if (pmError || !paymentMethod) {
           fail(
             "invalid_payment_data",
-            pmError?.message || "Failed to create payment method",
+            pmError?.message || t("paymentMethodFailed"),
           );
           return;
         }
@@ -295,7 +292,7 @@ function ExpressCheckoutInner({
           (pm) => pm.session_required,
         );
         if (!sessionPaymentMethod) {
-          fail("fail", "No payment method available");
+          fail("fail", t("noPaymentMethod"));
           return;
         }
 
@@ -310,7 +307,7 @@ function ExpressCheckoutInner({
             "fail",
             !sessionResult.success
               ? sessionResult.error
-              : "Failed to create payment session",
+              : t("paymentSessionFailed"),
           );
           return;
         }
@@ -320,7 +317,7 @@ function ExpressCheckoutInner({
         const sessionId = sessionResult.session.id;
 
         if (!clientSecret) {
-          fail("fail", "Failed to initialize payment");
+          fail("fail", t("paymentInitFailed"));
           return;
         }
 
@@ -335,7 +332,7 @@ function ExpressCheckoutInner({
         });
 
         if (confirmError) {
-          fail("fail", confirmError.message || "Payment confirmation failed");
+          fail("fail", confirmError.message || t("confirmationFailed"));
           return;
         }
         stripePaymentConfirmed = true;
@@ -369,8 +366,7 @@ function ExpressCheckoutInner({
           isConfirmingRef.current = false;
         }
       } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "An unexpected error occurred";
+        const msg = err instanceof Error ? err.message : t("unexpectedError");
         fail("fail", msg);
       }
     },
@@ -383,6 +379,7 @@ function ExpressCheckoutInner({
       onComplete,
       router,
       updateProcessing,
+      t,
     ],
   );
 

@@ -42,7 +42,7 @@ export function PaymentInfo({
         <div>
           <p className="text-sm font-medium text-gray-900">
             {t("cardEndingIn", {
-              label: getCardLabel(card.brand),
+              label: getCardLabel(card.brand, tc("card")),
               digits: card.last4,
             })}
           </p>

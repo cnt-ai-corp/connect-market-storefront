@@ -1,5 +1,10 @@
 import { SpreeError } from "@spree/sdk";
-import { resolveSupportedLocale } from "@/i18n/locales";
+import { createTranslator } from "next-intl";
+import {
+  loadMessages,
+  resolveSupportedLocale,
+  type SupportedLocale,
+} from "@/i18n/locales";
 import { findMarketForCountry, isLocaleEnabledForMarket } from "@/i18n/markets";
 import { getStorefrontMarkets } from "@/lib/data/markets";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -9,7 +14,7 @@ export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
 
 export interface MarkdownMarket {
   country: string;
-  locale: string;
+  locale: SupportedLocale;
   /** Turns a storefront path such as `/products/tee` into a URL in this market. */
   urlFor: (path: string) => string;
 }
@@ -50,6 +55,14 @@ export async function resolveMarkdownMarket(
         ? buildCanonicalUrl(storeUrl, `${basePath}${path}`)
         : `${basePath}${path}`,
   };
+}
+
+export async function markdownTranslator(locale: SupportedLocale) {
+  return createTranslator({
+    locale,
+    messages: await loadMessages(locale),
+    namespace: "markdown",
+  });
 }
 
 /**

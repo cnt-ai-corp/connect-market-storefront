@@ -5,12 +5,14 @@ import type {
   Product,
   Variant,
 } from "@spree/sdk";
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import {
   buildCategoryMarkdown,
   buildProductMarkdown,
   type MarkdownPageContext,
 } from "@/lib/markdown/pages";
+import en from "../../../../messages/en.json";
 
 function price(amount: string | null, compareAt: string | null = null): Price {
   return {
@@ -82,6 +84,11 @@ const product = {
 const context: MarkdownPageContext = {
   pageUrl: "https://shop.example/us/en/products/trail-tee",
   urlFor: (path) => `https://shop.example/us/en${path}`,
+  t: createTranslator({
+    locale: "en",
+    messages: en as IntlMessages,
+    namespace: "markdown",
+  }),
 };
 
 describe("buildProductMarkdown", () => {
@@ -337,6 +344,7 @@ describe("buildCategoryMarkdown", () => {
       buildCategoryMarkdown(category, listing(30), {
         pageUrl: "https://shop.example/us/en/c/men",
         urlFor: context.urlFor,
+        t: context.t,
       }),
     ).toBe(`# Men
 

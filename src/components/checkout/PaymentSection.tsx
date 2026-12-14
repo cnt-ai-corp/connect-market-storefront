@@ -146,6 +146,7 @@ export function PaymentSection({
   errors,
 }: PaymentSectionProps) {
   const t = useTranslations("checkout");
+  const tc = useTranslations("common");
 
   // ── Payment methods from Spree ──────────────────────────────────────
   const paymentMethods = cart.payment_methods ?? [];
@@ -903,6 +904,7 @@ export function PaymentSection({
                   clientSecret!,
                   selectedCardId!,
                   returnUrl,
+                  t,
                 );
                 error = result.error;
               } else {
@@ -1163,7 +1165,10 @@ export function PaymentSection({
                                     />
                                     <span className="text-sm text-gray-900 flex-1">
                                       {t("savedCardLabel", {
-                                        brand: getCardLabel(card.brand),
+                                        brand: getCardLabel(
+                                          card.brand,
+                                          tc("card"),
+                                        ),
                                         digits: card.last4,
                                       })}
                                     </span>

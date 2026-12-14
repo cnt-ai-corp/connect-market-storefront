@@ -11,6 +11,7 @@ import {
   Section,
   Text,
 } from "react-email";
+import { emailTranslations } from "@/lib/emails/translations";
 import { FALLBACK_STORE_NAME, getStoreUrl } from "@/lib/store";
 
 interface DataRequestConfirmationEmailProps {
@@ -18,57 +19,42 @@ interface DataRequestConfirmationEmailProps {
   kind: "access" | "erasure";
   storeName?: string;
   storeUrl?: string;
+  locale?: string | null;
 }
-
-const COPY = {
-  access: {
-    heading: "Confirm your data request",
-    body: "We received a request for a copy of the personal data we hold about you. Once you confirm it, open this link again when the file is ready to download it.",
-  },
-  erasure: {
-    heading: "Confirm your erasure request",
-    body: "We received a request to permanently erase the personal data we hold about you, including the names and addresses on your past orders. This cannot be undone.",
-  },
-} as const;
 
 export function DataRequestConfirmationEmail({
   confirmUrl,
   kind,
   storeName = FALLBACK_STORE_NAME,
   storeUrl = getStoreUrl(),
+  locale,
 }: DataRequestConfirmationEmailProps) {
-  const copy = COPY[kind];
+  const { locale: lang, t } = emailTranslations(locale);
+  const title = t(`dataRequest.${kind}.heading`);
 
   return (
-    <Html>
+    <Html lang={lang}>
       <Head />
       <Preview>
-        {copy.heading} - {storeName}
+        {title} - {storeName}
       </Preview>
       <Body style={main}>
         <Container style={container}>
-          <Heading style={heading}>{copy.heading}</Heading>
-          <Text style={paragraph}>{copy.body}</Text>
+          <Heading style={heading}>{title}</Heading>
+          <Text style={paragraph}>{t(`dataRequest.${kind}.body`)}</Text>
 
           <Section style={buttonSection}>
             <Button href={confirmUrl} style={button}>
-              Review and Confirm
+              {t("dataRequest.button")}
             </Button>
           </Section>
 
-          <Text style={paragraph}>
-            If the button doesn't work, copy and paste this link into your
-            browser:
-          </Text>
+          <Text style={paragraph}>{t("copyLink")}</Text>
           <Text style={linkText}>{confirmUrl}</Text>
 
           <Hr style={hr} />
 
-          <Text style={disclaimer}>
-            Confirm the request within 24 hours of making it, or this link stops
-            working. If you didn't make this request, you can ignore this email
-            and nothing will happen.
-          </Text>
+          <Text style={disclaimer}>{t("dataRequest.disclaimer")}</Text>
 
           <Text style={footer}>
             {storeName}

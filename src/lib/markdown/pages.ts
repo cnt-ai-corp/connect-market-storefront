@@ -6,6 +6,7 @@ import type {
   Product,
   Variant,
 } from "@spree/sdk";
+import type { createTranslator } from "next-intl";
 import { markdownUrl } from "@/lib/markdown/rewrites";
 import {
   codeSpan,
@@ -24,7 +25,13 @@ export interface MarkdownPageContext {
   pageUrl: string;
   /** Turns a storefront path such as `/products/tee` into a URL in the same market. */
   urlFor: (path: string) => string;
+  /** The `markdown` messages in the document's language. */
+  t: MarkdownTranslator;
 }
+
+export type MarkdownTranslator = ReturnType<
+  typeof createTranslator<IntlMessages, "markdown">
+>;
 
 function formatPrice(amount: string, currency: string): string {
   return `${amount} ${currency}`;
@@ -34,20 +41,21 @@ function formatPrice(amount: string, currency: string): string {
 function priceText(
   price: Price | null | undefined,
   originalPrice: Price | null | undefined,
+  t: MarkdownTranslator,
 ): string | null {
   if (!price?.amount || !price.currency) return null;
   const struck = strikethroughAmount(price, originalPrice);
   const current = formatPrice(price.amount, price.currency);
   return struck
-    ? `${current} (was ${formatPrice(struck, price.currency)})`
+    ? `${current} (${t("was", { price: formatPrice(struck, price.currency) })})`
     : current;
 }
 
-function availabilityText(item: {
-  in_stock: boolean;
-  purchasable: boolean;
-}): string {
-  return isOnOffer(item) ? "In stock" : "Out of stock";
+function availabilityText(
+  item: { in_stock: boolean; purchasable: boolean },
+  t: MarkdownTranslator,
+): string {
+  return isOnOffer(item) ? t("inStock") : t("outOfStock");
 }
 
 function categoryTrail(category: Category): string {
@@ -59,7 +67,7 @@ function categoryTrail(category: Category): string {
     .join(" / ");
 }
 
-function variantLine(variant: Variant): string {
+function variantLine(variant: Variant, t: MarkdownTranslator): string {
   const options =
     variant.option_values.length > 0
       ? variant.option_values
@@ -67,11 +75,11 @@ function variantLine(variant: Variant): string {
           .join(", ")
       : variant.options_text;
   const details = [
-    priceText(variant.price, variant.original_price),
-    variant.sku ? `SKU ${codeSpan(variant.sku)}` : null,
-    availabilityText(variant).toLowerCase(),
+    priceText(variant.price, variant.original_price, t),
+    variant.sku ? `${t("sku")} ${codeSpan(variant.sku)}` : null,
+    availabilityText(variant, t).toLowerCase(),
   ].filter(Boolean);
-  return `- ${inlineText(options) || "Default"}: ${details.join(", ")}`;
+  return `- ${inlineText(options) || t("defaultVariant")}: ${details.join(", ")}`;
 }
 
 function imageUrls(product: Product): Array<{ url: string; alt: string }> {
@@ -98,7 +106,7 @@ function section(title: string, body: string | string[]): string[] {
  */
 export function buildProductMarkdown(
   product: Product,
-  { pageUrl, urlFor }: MarkdownPageContext,
+  { pageUrl, urlFor, t }: MarkdownPageContext,
 ): string {
   const variants = (product.variants ?? []).filter(Boolean);
   const hasVariants = variants.length > 0;
@@ -111,15 +119,15 @@ export function buildProductMarkdown(
   const stock = hasVariants && !listVariants && selected ? selected : product;
 
   const facts = [
-    `- Page: ${escapeLinkUrl(pageUrl)}`,
+    `- ${t("page")}: ${escapeLinkUrl(pageUrl)}`,
     ...(price?.amount && price.currency
-      ? [`- Price: ${formatPrice(price.amount, price.currency)}`]
+      ? [`- ${t("price")}: ${formatPrice(price.amount, price.currency)}`]
       : []),
     ...(struck && price?.currency
-      ? [`- Original price: ${formatPrice(struck, price.currency)}`]
+      ? [`- ${t("originalPrice")}: ${formatPrice(struck, price.currency)}`]
       : []),
-    `- Availability: ${availabilityText(stock)}`,
-    ...(sku && !listVariants ? [`- SKU: ${codeSpan(sku)}`] : []),
+    `- ${t("availability")}: ${availabilityText(stock, t)}`,
+    ...(sku && !listVariants ? [`- ${t("sku")}: ${codeSpan(sku)}`] : []),
   ];
 
   const categories = (product.categories ?? []).map(
@@ -136,11 +144,14 @@ export function buildProductMarkdown(
     "",
     ...facts,
     "",
-    ...section("Description", description),
-    ...section("Variants", listVariants ? variants.map(variantLine) : []),
-    ...section("Categories", categories),
+    ...section(t("description"), description),
     ...section(
-      "Images",
+      t("variants"),
+      listVariants ? variants.map((variant) => variantLine(variant, t)) : [],
+    ),
+    ...section(t("categories"), categories),
+    ...section(
+      t("images"),
       imageUrls(product).map(
         ({ url, alt }) => `- ![${inlineText(alt)}](${escapeLinkUrl(url)})`,
       ),
@@ -158,14 +169,14 @@ export function buildCategoryMarkdown(
   products: PaginatedResponse<
     Pick<Product, "name" | "slug" | "price" | "original_price">
   >,
-  { pageUrl, urlFor }: MarkdownPageContext,
+  { pageUrl, urlFor, t }: MarkdownPageContext,
 ): string {
   const subcategories = (category.children ?? []).map(
     (child) =>
       `- ${markdownLink(child.name, markdownUrl(urlFor(`/c/${child.permalink}`)))}`,
   );
   const productLines = products.data.map((product) => {
-    const price = priceText(product.price, product.original_price);
+    const price = priceText(product.price, product.original_price, t);
     const link = markdownLink(
       product.name,
       markdownUrl(urlFor(`/products/${product.slug}`)),
@@ -177,22 +188,22 @@ export function buildCategoryMarkdown(
   const lines = [
     `# ${inlineText(category.name)}`,
     "",
-    `- Page: ${escapeLinkUrl(pageUrl)}`,
+    `- ${t("page")}: ${escapeLinkUrl(pageUrl)}`,
     "",
     ...(category.description
       ? [plainTextToMarkdown(category.description), ""]
       : []),
-    ...section("Subcategories", subcategories),
+    ...section(t("subcategories"), subcategories),
     ...section(
-      "Products",
+      t("products"),
       productLines.length > 0
         ? [
             ...(count > productLines.length
-              ? [`The first ${productLines.length} of ${count} products.`, ""]
+              ? [t("firstProducts", { shown: productLines.length, count }), ""]
               : []),
             ...productLines,
           ]
-        : "No products in this category.",
+        : t("noProducts"),
     ),
   ];
   return `${lines.join("\n").trimEnd()}\n`;

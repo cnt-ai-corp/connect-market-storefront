@@ -27,6 +27,7 @@ function CreditCardItem({
   onDelete: () => void;
 }) {
   const t = useTranslations("creditCards");
+  const tc = useTranslations("common");
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
@@ -50,7 +51,7 @@ function CreditCardItem({
           <div>
             <p className="text-sm font-medium text-gray-900">
               {t("cardEndingIn", {
-                label: getCardLabel(card.brand),
+                label: getCardLabel(card.brand, tc("card")),
                 digits: card.last4,
               })}
             </p>
@@ -84,7 +85,7 @@ function CreditCardItem({
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {t("confirmRemoveDescription", {
-                    label: getCardLabel(card.brand),
+                    label: getCardLabel(card.brand, tc("card")),
                     digits: card.last4,
                   })}
                 </AlertDialogDescription>

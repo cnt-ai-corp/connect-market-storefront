@@ -23,5 +23,5 @@ export async function deleteCreditCard(id: string) {
     });
     updateTag("credit-cards");
     return {};
-  }, "Failed to delete credit card");
+  }, "deleteCard");
 }
