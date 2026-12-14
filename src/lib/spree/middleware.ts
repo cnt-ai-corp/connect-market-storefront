@@ -10,6 +10,12 @@ import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
 
 const COUNTRY_COOKIE = "spree_country";
 const LOCALE_COOKIE = "spree_locale";
+/**
+ * Says the language cookie was written since the store stopped following the
+ * browser's language. An older cookie holds the browser's language, which the
+ * visitor never chose, and would keep them out of the default for a year.
+ */
+const LOCALE_CHOICE_COOKIE = "cm_locale_choice";
 const ACCESS_TOKEN_COOKIE = "_spree_jwt";
 const REFRESH_TOKEN_COOKIE = "_spree_refresh_token";
 const COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
@@ -24,6 +30,11 @@ export interface SpreeMiddlewareConfig {
   defaultLocale?: string;
   /** Locale codes for which the storefront has message bundles. */
   supportedLocales?: readonly string[];
+  /**
+   * Open the store in the browser's language (default: true). When false, a
+   * new visitor gets the default locale and other languages are a choice.
+   */
+  followBrowserLanguage?: boolean;
   /** Routes to skip — prefixes matched with startsWith (default: ['/_next', '/api', '/favicon.ico']) */
   staticRoutes?: string[];
   /** JWT cookie used to identify a potentially authenticated account request. */
@@ -67,6 +78,10 @@ function setLocaleCookies(
     path: "/",
     maxAge: COOKIE_MAX_AGE,
   });
+  response.cookies.set(LOCALE_CHOICE_COOKIE, "1", {
+    path: "/",
+    maxAge: COOKIE_MAX_AGE,
+  });
 }
 
 function nextWithLocaleContext(
@@ -97,7 +112,7 @@ function nextWithLocaleContext(
  * Creates a Next.js middleware that handles:
  * - Redirecting bare paths to /{country}/{locale}/...
  * - Detecting country from cookies → geo headers → default
- * - Detecting locale from cookies → accept-language → default
+ * - Detecting locale from cookies → accept-language (optional) → default
  * - Syncing spree_country / spree_locale cookies with URL segments so
  *   server-side data fetching (via `getLocaleOptions()`) uses the correct market
  */
@@ -106,6 +121,7 @@ export function createSpreeMiddleware(
 ): (request: NextRequest) => NextResponse {
   const defaultCountry = config.defaultCountry ?? "us";
   const supportedLocales = config.supportedLocales ?? [];
+  const followBrowserLanguage = config.followBrowserLanguage ?? true;
   const configuredDefaultLocale = config.defaultLocale ?? "en";
   const defaultLocale =
     (supportedLocales.length > 0
@@ -194,13 +210,18 @@ export function createSpreeMiddleware(
       request.headers.get("cf-ipcountry")?.toLowerCase() ??
       defaultCountry;
 
-    // Detect locale: cookie → accept-language → default
-    const cookieValue = request.cookies.get(LOCALE_COOKIE)?.value;
+    // Detect locale: cookie → accept-language (optional) → default
+    const cookieValue =
+      followBrowserLanguage || request.cookies.has(LOCALE_CHOICE_COOKIE)
+        ? request.cookies.get(LOCALE_COOKIE)?.value
+        : undefined;
     const cookieLocale =
       supportedLocales.length > 0
         ? negotiateLocale(cookieValue, supportedLocales)
         : canonicalizeLocale(cookieValue);
-    const acceptLanguage = request.headers.get("accept-language");
+    const acceptLanguage = followBrowserLanguage
+      ? request.headers.get("accept-language")
+      : null;
     const acceptedLocale =
       supportedLocales.length > 0
         ? negotiateAcceptLanguage(acceptLanguage, supportedLocales)

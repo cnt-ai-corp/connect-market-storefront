@@ -9,6 +9,7 @@ const spreeMiddleware = createSpreeMiddleware({
   defaultCountry: getDefaultCountry(),
   defaultLocale: getDefaultLocale(),
   supportedLocales: SUPPORTED_LOCALES,
+  followBrowserLanguage: false,
 });
 
 /**

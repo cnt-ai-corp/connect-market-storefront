@@ -167,3 +167,49 @@ describe("Spree locale middleware", () => {
     expect(response.headers.get("location")).toContain("/us/en/account?");
   });
 });
+
+describe("A store that does not follow the browser language", () => {
+  const russianFirst = createSpreeMiddleware({
+    defaultCountry: "ru",
+    defaultLocale: "ru",
+    supportedLocales: ["en", "de", "ru"],
+    followBrowserLanguage: false,
+  });
+  const visit = (cookies: Record<string, string> = {}) => {
+    const request = new NextRequest("https://store.example/products", {
+      headers: { "accept-language": "en-US,en;q=0.9" },
+    });
+    for (const [name, value] of Object.entries(cookies)) {
+      request.cookies.set(name, value);
+    }
+    return russianFirst(request);
+  };
+
+  it("opens in the default language for a new visitor", () => {
+    expect(visit().headers.get("location")).toBe(
+      "https://store.example/ru/ru/products",
+    );
+  });
+
+  it("ignores a language saved from the browser by an earlier version", () => {
+    const response = visit({ spree_country: "ru", spree_locale: "en" });
+
+    expect(response.headers.get("location")).toBe(
+      "https://store.example/ru/ru/products",
+    );
+    expect(response.cookies.get("spree_locale")?.value).toBe("ru");
+  });
+
+  it("keeps the language a visitor switched to", () => {
+    const switched = russianFirst(
+      new NextRequest("https://store.example/ru/en/products"),
+    );
+    const saved = Object.fromEntries(
+      switched.cookies.getAll().map(({ name, value }) => [name, value]),
+    );
+
+    expect(visit(saved).headers.get("location")).toBe(
+      "https://store.example/ru/en/products",
+    );
+  });
+});

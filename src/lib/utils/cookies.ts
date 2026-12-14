@@ -25,4 +25,6 @@ function setCookie(name: string, value: string): void {
 export function setStoreCookies(country: string, locale: string): void {
   setCookie("spree_country", country);
   setCookie("spree_locale", locale);
+  // Tells the proxy that the visitor chose this language (see lib/spree/middleware.ts).
+  setCookie("cm_locale_choice", "1");
 }
