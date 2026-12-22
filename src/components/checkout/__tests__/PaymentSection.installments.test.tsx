@@ -32,12 +32,12 @@ vi.mock("@/lib/data/payment", () => ({
   updateCheckoutPaymentSession: vi.fn(),
 }));
 
-const listInstallmentPrograms = vi.fn();
 vi.mock("@/lib/data/installments", () => ({
   startInstallmentsPayment: vi.fn(),
-  listInstallmentPrograms: (...args: unknown[]) =>
-    listInstallmentPrograms(...args),
 }));
+
+// The programs are read through the page's route, so the browser's fetch is stubbed.
+const fetchMock = vi.fn();
 
 import { PaymentSection } from "@/components/checkout/PaymentSection";
 
@@ -81,15 +81,19 @@ function renderWith(cart: Cart) {
 describe("PaymentSection with installments", () => {
   beforeEach(() => {
     createCheckoutPaymentSession.mockReset();
-    listInstallmentPrograms.mockReset();
-    listInstallmentPrograms.mockResolvedValue([]);
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async () => Response.json({ programs: [] }));
+    vi.stubGlobal("fetch", fetchMock);
   });
 
   it("asks for the programs when the method is shown, and again when the total changes", async () => {
     const { rerender } = renderWith(cartWith("100.00"));
     expect(screen.getByText("installmentsDescription")).toBeTruthy();
     await waitFor(() =>
-      expect(listInstallmentPrograms).toHaveBeenCalledWith("cart_abc123"),
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/installments/programs?cart=cart_abc123",
+        expect.anything(),
+      ),
     );
 
     rerender(
@@ -105,9 +109,7 @@ describe("PaymentSection with installments", () => {
       />,
     );
 
-    await waitFor(() =>
-      expect(listInstallmentPrograms).toHaveBeenCalledTimes(2),
-    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
   it.each([
@@ -125,7 +127,7 @@ describe("PaymentSection with installments", () => {
     renderWith({ ...cartWith("100.00"), payment_methods: [other] } as Cart);
 
     await new Promise((done) => setTimeout(done, 0));
-    expect(listInstallmentPrograms).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("creates no payment session when the method is shown or the total changes", () => {

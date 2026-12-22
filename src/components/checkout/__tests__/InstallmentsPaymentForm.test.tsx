@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InstallmentProgram } from "@/lib/connect-market/installment-programs";
 
 vi.mock("next-intl", () => ({
@@ -7,6 +7,7 @@ vi.mock("next-intl", () => ({
   useLocale: () => "ru",
 }));
 
+// The page reads the list through its route; the server action is not called from the browser.
 const listInstallmentPrograms = vi.fn();
 vi.mock("@/lib/data/installments", () => ({
   listInstallmentPrograms: (...args: unknown[]) =>
@@ -17,6 +18,8 @@ import {
   InstallmentsPaymentForm,
   type InstallmentsPaymentFormHandle,
 } from "@/components/checkout/InstallmentsPaymentForm";
+
+const fetchMock = vi.fn();
 
 function program(code: string, title: string): InstallmentProgram {
   return {
@@ -35,6 +38,10 @@ function program(code: string, title: string): InstallmentProgram {
 
 const BNPL = program("bnpl", "Первая программа");
 const MURABAHA = program("murabaha", "Вторая программа");
+
+function answer(programs: InstallmentProgram[]): Response {
+  return Response.json({ programs });
+}
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -78,22 +85,43 @@ function renderForm(
   };
 }
 
-describe("InstallmentsPaymentForm", () => {
-  beforeEach(() => {
-    listInstallmentPrograms.mockReset();
-  });
+beforeEach(() => {
+  listInstallmentPrograms.mockReset();
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+});
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("InstallmentsPaymentForm", () => {
   it("registers a handle when it mounts", async () => {
-    listInstallmentPrograms.mockResolvedValue([]);
+    fetchMock.mockResolvedValue(answer([]));
     const form = renderForm();
     await waitFor(() => expect(form.confirm).toBeTypeOf("function"));
   });
 
-  it("shows the reserved space while the programs load and refuses to start", async () => {
-    listInstallmentPrograms.mockReturnValue(new Promise(() => {}));
+  it("loads the list through the route, not through the server action", async () => {
+    fetchMock.mockResolvedValue(answer([BNPL]));
+    renderForm();
+
+    await screen.findByText("Первая программа");
+    expect(listInstallmentPrograms).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/installments/programs?cart=cart_abc123",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("shows nothing but the reserved space at first, and refuses to start while it loads", async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
     const form = renderForm();
 
-    expect(screen.getByRole("status").textContent).toBe("installmentsLoading");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector("[aria-busy='true']")?.className).toContain(
+      "min-h-48",
+    );
     const result = await form.confirm();
 
     expect(result).toEqual({ error: "installmentsLoading" });
@@ -101,7 +129,7 @@ describe("InstallmentsPaymentForm", () => {
   });
 
   it("selects the first program and starts with its code", async () => {
-    listInstallmentPrograms.mockResolvedValue([BNPL, MURABAHA]);
+    fetchMock.mockResolvedValue(answer([BNPL, MURABAHA]));
     const form = renderForm();
 
     await screen.findByText("Первая программа");
@@ -114,7 +142,7 @@ describe("InstallmentsPaymentForm", () => {
   });
 
   it("starts with the second program when the buyer picks it", async () => {
-    listInstallmentPrograms.mockResolvedValue([BNPL, MURABAHA]);
+    fetchMock.mockResolvedValue(answer([BNPL, MURABAHA]));
     const form = renderForm();
 
     await screen.findByText("Вторая программа");
@@ -126,7 +154,7 @@ describe("InstallmentsPaymentForm", () => {
   });
 
   it("with no programs, says so and refuses to start, without a request", async () => {
-    listInstallmentPrograms.mockResolvedValue([]);
+    fetchMock.mockResolvedValue(answer([]));
     const form = renderForm();
 
     await screen.findByText("installmentsNoPrograms");
@@ -137,7 +165,7 @@ describe("InstallmentsPaymentForm", () => {
   });
 
   it("does not open an address that is not https", async () => {
-    listInstallmentPrograms.mockResolvedValue([BNPL]);
+    fetchMock.mockResolvedValue(answer([BNPL]));
     const onStart = vi.fn().mockResolvedValue({
       success: true,
       redirectUrl: "http://pay.example.com/sign",
@@ -152,7 +180,7 @@ describe("InstallmentsPaymentForm", () => {
   });
 
   it("returns the start error and opens nothing", async () => {
-    listInstallmentPrograms.mockResolvedValue([BNPL]);
+    fetchMock.mockResolvedValue(answer([BNPL]));
     const form = renderForm();
 
     await screen.findByText("Первая программа");
@@ -162,11 +190,11 @@ describe("InstallmentsPaymentForm", () => {
   });
 
   it("loads again when the amount changes", async () => {
-    listInstallmentPrograms.mockResolvedValue([BNPL]);
+    fetchMock.mockResolvedValueOnce(answer([BNPL]));
     const { view } = renderForm({ amount: "1000.00" });
     await screen.findByText("Первая программа");
 
-    listInstallmentPrograms.mockResolvedValue([MURABAHA]);
+    fetchMock.mockResolvedValueOnce(answer([MURABAHA]));
     view.rerender(
       <InstallmentsPaymentForm
         cartId="cart_abc123"
@@ -178,15 +206,18 @@ describe("InstallmentsPaymentForm", () => {
     );
 
     await screen.findByText("Вторая программа");
-    expect(listInstallmentPrograms).toHaveBeenCalledTimes(2);
-    expect(listInstallmentPrograms).toHaveBeenLastCalledWith("cart_abc123");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/installments/programs?cart=cart_abc123",
+      expect.anything(),
+    );
     expect(screen.queryByText("Первая программа")).toBeNull();
   });
 
   it("drops a late answer to an earlier amount", async () => {
-    const first = deferred<InstallmentProgram[]>();
-    const second = deferred<InstallmentProgram[]>();
-    listInstallmentPrograms
+    const first = deferred<Response>();
+    const second = deferred<Response>();
+    fetchMock
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise);
     const { view, onStart } = renderForm({ amount: "1000.00" });
@@ -200,10 +231,10 @@ describe("InstallmentsPaymentForm", () => {
         onStart={onStart as never}
       />,
     );
-    second.resolve([MURABAHA]);
+    second.resolve(answer([MURABAHA]));
     await screen.findByText("Вторая программа");
 
-    first.resolve([BNPL]);
+    first.resolve(answer([BNPL]));
     await Promise.resolve();
 
     expect(screen.queryByText("Первая программа")).toBeNull();

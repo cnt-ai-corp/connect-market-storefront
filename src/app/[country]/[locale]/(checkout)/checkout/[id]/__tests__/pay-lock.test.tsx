@@ -287,6 +287,18 @@ describe("checkout pay button lock", () => {
     expect(screen.getByRole("button", { name: "payNow" })).toBeEnabled();
   });
 
+  it("reopens the button when the payment section reports an error without throwing", async () => {
+    renderCheckout(cartWith(REAL), REAL);
+    mocks.submit.mockResolvedValueOnce({ error: "failedToSaveBilling" });
+
+    fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "payNow" })).toBeEnabled(),
+    );
+    expect(mocks.submit).toHaveBeenCalledTimes(1);
+  });
+
   it("reopens the button when the page comes back from the back-forward cache", async () => {
     renderCheckout(cartWith(REAL), REAL);
     mocks.submit.mockReturnValue(new Promise(() => {}));

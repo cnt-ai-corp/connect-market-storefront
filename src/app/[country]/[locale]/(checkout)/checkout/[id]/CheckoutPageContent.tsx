@@ -728,9 +728,9 @@ function CheckoutPageContentInner({
       return false;
     }
 
-    await paymentRef.current.submit();
-    // PaymentSection handles setProcessing(false) on error internally
-    return true;
+    // An error means the payment did not start, so return false and Pay opens again.
+    const result = await paymentRef.current.submit();
+    return !result?.error;
   };
 
   // Validate and pay — single "Pay now" action

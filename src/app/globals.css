@@ -271,3 +271,14 @@ input[type="search"]::-webkit-search-cancel-button {
     touch-action: manipulation;
   }
 }
+
+/* The installments block takes the grey palette of the checkout page. */
+:root .cnt-inst-option,
+:root .cnt-inst-result,
+:root .cnt-inst-declined {
+  --cnt-inst-text: #111827;
+  --cnt-inst-text-muted: #6b7280;
+  --cnt-inst-border: #e5e7eb;
+  --cnt-inst-border-selected: #111827;
+  --cnt-inst-accent: #111827;
+}

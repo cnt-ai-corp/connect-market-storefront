@@ -1,8 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GET } from "@/app/api/installments/programs/route";
 
 // Regression: the marketplace's snake_case answer must reach the screen through
-// one conversion. The real server action and the real form run here; only fetch is stubbed.
+// one conversion. The page's route, the real server action and the real form run
+// here; only the marketplace's fetch is stubbed.
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -91,6 +94,24 @@ function money(decimal: string): string {
   return `${grouped}${tail} ₽`;
 }
 
+/**
+ * The page's own call goes to the real route; any other call is the marketplace's
+ * and gets the given answer.
+ */
+function stubFetch(
+  upstream: (input: string, init: RequestInit) => Promise<Response>,
+) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, init: RequestInit) => {
+      if (input.startsWith("/api/installments/programs")) {
+        return GET(new NextRequest(new URL(input, "https://shop.test")));
+      }
+      return upstream(input, init);
+    }),
+  );
+}
+
 function renderForm() {
   const onStart = vi.fn().mockResolvedValue({ success: false, error: "x" });
   render(
@@ -111,10 +132,10 @@ describe("installment programs from the raw marketplace answer to the screen", (
   });
 
   it("shows each program's title, payments, dates and price rows", async () => {
-    const fetchMock = vi.fn(async () =>
+    const upstream = vi.fn(async () =>
       answer({ data: [WITHOUT_MARKUP, WITH_MARKUP] }),
     );
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(upstream);
 
     renderForm();
 
@@ -138,7 +159,7 @@ describe("installment programs from the raw marketplace answer to the screen", (
     );
     expect(screen.queryByText("installmentsNoPrograms")).toBeNull();
 
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+    const [url, init] = upstream.mock.calls[0] as unknown as [
       string,
       RequestInit,
     ];
@@ -154,10 +175,7 @@ describe("installment programs from the raw marketplace answer to the screen", (
   it("keeps the good program when another one is broken", async () => {
     const broken = structuredClone(WITHOUT_MARKUP);
     broken.example.schedule[0].amount = 1200000.5;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => answer({ data: [broken, WITH_MARKUP] })),
-    );
+    stubFetch(vi.fn(async () => answer({ data: [broken, WITH_MARKUP] })));
 
     renderForm();
 
@@ -166,10 +184,7 @@ describe("installment programs from the raw marketplace answer to the screen", (
   });
 
   it("says the terms did not load when the marketplace fails", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => answer({ error: { code: "boom" } }, 500)),
-    );
+    stubFetch(vi.fn(async () => answer({ error: { code: "boom" } }, 500)));
 
     renderForm();
 
@@ -179,8 +194,7 @@ describe("installment programs from the raw marketplace answer to the screen", (
   });
 
   it("says the terms did not load when the request times out", async () => {
-    vi.stubGlobal(
-      "fetch",
+    stubFetch(
       vi.fn(async () => {
         throw new DOMException("The operation timed out.", "TimeoutError");
       }),
