@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
+import { InstallmentCalculator } from "@/components/installments/InstallmentCalculator";
 import { Button } from "@/components/ui/button";
 import { ProductImage } from "@/components/ui/product-image";
 import { useCart } from "@/contexts/CartContext";
@@ -229,6 +230,14 @@ export default function CartPage() {
                   </div>
                 )}
             </dl>
+
+            <InstallmentCalculator
+              items={cart.items.map((item) => ({
+                variant_id: item.variant_id,
+                quantity: item.quantity,
+              }))}
+              currency={cart.currency}
+            />
 
             <div className="mt-6 space-y-3">
               {parseFloat(cart.total ?? "0") > 0 && (

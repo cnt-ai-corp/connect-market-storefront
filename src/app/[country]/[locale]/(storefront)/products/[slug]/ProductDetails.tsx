@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
+import { InstallmentCalculator } from "@/components/installments/InstallmentCalculator";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { MediaGallery } from "@/components/products/MediaGallery";
 import { ProductCustomFields } from "@/components/products/ProductCustomFields";
@@ -112,6 +113,12 @@ export function ProductDetails({
     trackAddToCart(product, selectedVariant, quantity, currency);
   };
 
+  const installmentVariantId =
+    selectedVariant?.id ?? product.default_variant?.id;
+  const installmentItems = installmentVariantId
+    ? [{ variant_id: installmentVariantId, quantity }]
+    : [];
+
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8  py-8">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
@@ -163,6 +170,13 @@ export function ProductDetails({
               </>
             )}
           </div>
+
+          {displayPrice && (
+            <InstallmentCalculator
+              items={installmentItems}
+              currency={currency}
+            />
+          )}
 
           {/* Stock Status — stock with no price cannot be bought, so it reads as out of stock like the button; a guest who must sign in to see prices gets no button, so stock alone decides */}
           <div className="mt-4">
