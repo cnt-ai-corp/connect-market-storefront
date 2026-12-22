@@ -59,7 +59,7 @@ describe("startInstallmentsPayment", () => {
         secure: true,
         sameSite: "lax",
         path: "/api/installments",
-        maxAge: 86400,
+        maxAge: 1209600,
       },
     );
   });

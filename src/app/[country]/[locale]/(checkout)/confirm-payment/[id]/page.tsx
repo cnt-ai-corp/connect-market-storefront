@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DownPaymentNotice } from "@/components/installments/DownPaymentNotice";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { confirmPaymentAndCompleteCart } from "@/lib/data/payment";
 import { extractBasePath } from "@/lib/utils/path";
@@ -18,10 +19,16 @@ const FAST_CHECKS_UNTIL_MS = 120_000;
 const CHECKS_END_MS = 600_000;
 /** A check that has no answer after this long has stalled. */
 const CHECK_STALL_MS = 30_000;
+/** While a down payment is awaited, checks come every minute for up to an hour. */
+const DOWN_PAYMENT_CHECK_MS = 60_000;
+const DOWN_PAYMENT_CHECKS_END_MS = 3_600_000;
 
 type ConfirmResult = Awaited<ReturnType<typeof confirmPaymentAndCompleteCart>>;
 type InstallmentInfo = NonNullable<
   Extract<ConfirmResult, { pending: true }>["installment"]
+>;
+type DownPaymentInfo = NonNullable<
+  Extract<ConfirmResult, { pending: true }>["downPayment"]
 >;
 
 /** The server may already have acted, so the buyer is asked to wait, not told it failed. */
@@ -81,6 +88,8 @@ export default function ConfirmPaymentPage({
     status: string;
     installment: InstallmentInfo;
   } | null>(null);
+  /** The last answer that carried a down payment. */
+  const [downPayment, setDownPayment] = useState<DownPaymentInfo | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [checksEnded, setChecksEnded] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
@@ -108,6 +117,7 @@ export default function ConfirmPaymentPage({
     let inFlight = false;
     let stalled = false;
     let autoChecks = true;
+    let downPaymentKnown = false;
     let scheduled: ReturnType<typeof setTimeout> | undefined;
     let stallTimer: ReturnType<typeof setTimeout> | undefined;
     let checkStartedAt = 0;
@@ -162,9 +172,14 @@ export default function ConfirmPaymentPage({
     function scheduleNext() {
       if (!autoChecks) return;
       const elapsed = Date.now() - startedAt;
-      const delay =
+      let delay =
         elapsed < FAST_CHECKS_UNTIL_MS ? CHECK_FAST_MS : CHECK_SLOW_MS;
-      if (elapsed + delay > CHECKS_END_MS) {
+      let endMs = CHECKS_END_MS;
+      if (downPaymentKnown) {
+        delay = DOWN_PAYMENT_CHECK_MS;
+        endMs = DOWN_PAYMENT_CHECKS_END_MS;
+      }
+      if (elapsed + delay > endMs) {
         autoChecks = false;
         setChecksEnded(true);
         return;
@@ -189,6 +204,13 @@ export default function ConfirmPaymentPage({
         setKnown({ status: result.status, installment: result.installment });
       } else if (result.status !== "unknown") {
         setKnown(null);
+      }
+      if (result.downPayment) {
+        downPaymentKnown = true;
+        setDownPayment(result.downPayment);
+      } else if (result.status !== "unknown") {
+        downPaymentKnown = false;
+        setDownPayment(null);
       }
       scheduleNext();
     }
@@ -253,6 +275,22 @@ export default function ConfirmPaymentPage({
     (known.status === "pending" || known.installment.awaitingCustomer)
       ? known
       : null;
+
+  // The down payment notice comes before the QR code and the blocked view. Russian only.
+  if (locale === "ru" && downPayment) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 gap-4 px-4">
+        <div className="w-full max-w-md">
+          <DownPaymentNotice
+            downPayment={downPayment}
+            onRefresh={() => refreshRef.current()}
+            lastCheckedAt={lastCheckedAt}
+            offline={installmentStatus === "unknown"}
+          />
+        </div>
+      </div>
+    );
+  }
 
   // The QR code stays on screen while the buyer signs, so it is checked before the blocked view.
   if (qr) {

@@ -9,7 +9,8 @@
 
 export const INSTALLMENT_RETURN_COOKIE = "installment_return";
 export const INSTALLMENT_RETURN_PATH = "/api/installments";
-export const INSTALLMENT_RETURN_MAX_AGE = 60 * 60 * 24;
+/** The down payment can be awaited for up to 10 days, so the return cookie outlives that. */
+export const INSTALLMENT_RETURN_MAX_AGE = 60 * 60 * 24 * 14;
 
 export interface InstallmentReturn {
   country: string;

@@ -240,6 +240,47 @@ function installmentQr(session: PaymentSession) {
 }
 
 /**
+ * The first payment the buyer hands to the seller, while the server waits for it.
+ * Amounts are whole kopecks. A malformed field hides the whole notice.
+ */
+function installmentDownPayment(session: PaymentSession):
+  | {
+      amount: number;
+      expiresAt: string | null;
+      claimedAt: string | null;
+      state: "awaiting" | "not_received";
+      pageUrl?: string;
+    }
+  | undefined {
+  const data = session.external_data ?? {};
+  const down = data.down_payment;
+  if (!down || typeof down !== "object") return undefined;
+  const { amount, expires_at, claimed_at, state } = down as Record<
+    string,
+    unknown
+  >;
+  const isDate = (value: unknown) =>
+    value === null || typeof value === "string";
+  if (
+    typeof amount !== "number" ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    !isDate(expires_at) ||
+    !isDate(claimed_at)
+  ) {
+    return undefined;
+  }
+  return {
+    amount,
+    expiresAt: expires_at,
+    claimedAt: claimed_at,
+    // An unknown or empty state is treated as still awaiting the payment.
+    state: state === "not_received" ? "not_received" : "awaiting",
+    pageUrl: isHttpsUrl(data.redirect_url) ? data.redirect_url : undefined,
+  };
+}
+
+/**
  * Confirms payment and completes the order after returning from an offsite
  * payment gateway (e.g. CashApp, 3D Secure).
  *
@@ -264,6 +305,13 @@ export async function confirmPaymentAndCompleteCart(
         qrUrl?: string;
         pageUrl?: string;
         awaitingCustomer: boolean;
+      };
+      downPayment?: {
+        amount: number;
+        expiresAt: string | null;
+        claimedAt: string | null;
+        state: "awaiting" | "not_received";
+        pageUrl?: string;
       };
     }
 > {
@@ -355,11 +403,13 @@ export async function confirmPaymentAndCompleteCart(
             };
           }
           const installment = installmentQr(completeResult);
+          const downPayment = installmentDownPayment(completeResult);
           return {
             success: false,
             pending: true,
             status: completeResult.status,
             ...(installment && { installment }),
+            ...(downPayment && { downPayment }),
           };
         }
         installmentsSigned = true;
