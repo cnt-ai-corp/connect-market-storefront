@@ -3,6 +3,7 @@ import path from "node:path";
 import type { ReactElement } from "react";
 import { render } from "react-email";
 import { getStoreEmailFrom, isStoreEmailFromFallback } from "@/lib/store";
+import { isSyntheticEmail } from "@/lib/synthetic-email";
 
 interface SendEmailOptions {
   to: string;
@@ -19,6 +20,9 @@ export async function sendEmail({
   react,
   from,
 }: SendEmailOptions) {
+  // Placeholder addresses have no mailbox; skip them before the dev preview too.
+  if (isSyntheticEmail(to)) return;
+
   if (isDev || !process.env.RESEND_API_KEY) {
     await sendEmailDev({ to, subject, react, from });
     return;

@@ -16,6 +16,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { isSyntheticEmail } from "@/lib/synthetic-email";
 import { extractBasePath } from "@/lib/utils/path";
 
 function getNavItems(t: ReturnType<typeof useTranslations<"account">>): {
@@ -64,7 +65,9 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
                   ? `${user.first_name} ${user.last_name || ""}`.trim()
                   : t("myAccount")}
               </p>
-              <p className="text-sm text-gray-500 truncate">{user?.email}</p>
+              {user?.email && !isSyntheticEmail(user.email) && (
+                <p className="text-sm text-gray-500 truncate">{user.email}</p>
+              )}
             </div>
 
             {/* Navigation */}

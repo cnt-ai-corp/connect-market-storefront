@@ -143,11 +143,106 @@ describe("AddressSection email for a signed-in customer", () => {
 
   it("lets a guest type their own email", () => {
     renderSection({ isAuthenticated: false });
-    const input = screen.getByPlaceholderText("emailAddress");
+    const input = screen.getByPlaceholderText("emailOptional");
     fireEvent.change(input, { target: { value: "guest@example.com" } });
 
     expect(input).toHaveValue("guest@example.com");
     expect(input).not.toBeDisabled();
     expect(screen.queryByText("usingAccountEmail")).not.toBeInTheDocument();
+  });
+});
+
+const guestAddressPattern = /^guest-.+@no-email\.id\.cnt\.me$/;
+
+describe("AddressSection email for a guest without an email", () => {
+  it("saves the cart under a placeholder address, and keeps it on the next save", async () => {
+    const { onAutoSave } = renderSection({ isAuthenticated: false });
+
+    fillAddress();
+    fireEvent.focusOut(
+      document.getElementById("ship-postal_code") as HTMLElement,
+    );
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    const firstEmail = onAutoSave.mock.calls[0][0].email;
+    expect(firstEmail).toMatch(guestAddressPattern);
+
+    fireEvent.change(document.getElementById("ship-address1") as HTMLElement, {
+      target: { value: "2 Side St" },
+    });
+    fireEvent.focusOut(
+      document.getElementById("ship-postal_code") as HTMLElement,
+    );
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(2));
+    expect(onAutoSave.mock.calls[1][0].email).toBe(firstEmail);
+  });
+
+  it("starts empty when the cart already holds a placeholder, and saves that same address", async () => {
+    const cartEmail = "guest-1f2e3d4c@no-email.id.cnt.me";
+    const { onAutoSave } = renderSection({
+      isAuthenticated: false,
+      cart: cartWith({ email: cartEmail }),
+    });
+
+    expect(screen.getByPlaceholderText("emailOptional")).toHaveValue("");
+
+    fillAddress();
+    fireEvent.focusOut(
+      document.getElementById("ship-postal_code") as HTMLElement,
+    );
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    expect(onAutoSave.mock.calls[0][0].email).toBe(cartEmail);
+  });
+
+  it("saves a typed email, then swaps back to the placeholder when it is erased", async () => {
+    const onEmailBlur = vi.fn().mockResolvedValue(undefined);
+    const { onAutoSave } = renderSection({
+      isAuthenticated: false,
+      onEmailBlur,
+    });
+    const input = screen.getByPlaceholderText("emailOptional");
+
+    fireEvent.change(input, { target: { value: "guest@example.com" } });
+    fillAddress();
+    fireEvent.focusOut(
+      document.getElementById("ship-postal_code") as HTMLElement,
+    );
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    expect(onAutoSave.mock.calls[0][0].email).toBe("guest@example.com");
+
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(2));
+    expect(onAutoSave.mock.calls[1][0].email).toMatch(guestAddressPattern);
+  });
+
+  it("sends the placeholder through onEmailBlur while the address is incomplete", () => {
+    const onEmailBlur = vi.fn().mockResolvedValue(undefined);
+    renderSection({ isAuthenticated: false, onEmailBlur });
+    const input = screen.getByPlaceholderText("emailOptional");
+
+    fireEvent.blur(input);
+
+    expect(onEmailBlur).toHaveBeenCalledWith(
+      expect.stringMatching(guestAddressPattern),
+    );
+  });
+});
+
+describe("AddressSection with a placeholder account email", () => {
+  it("shows the no-email text instead of the address, and saves the account email", async () => {
+    const syntheticUser: User = { ...user, email: "1234567@cnt.me" };
+    const { onAutoSave } = renderSection({ user: syntheticUser });
+
+    expect(screen.getByText("accountWithoutEmail")).toBeInTheDocument();
+    expect(
+      screen.queryByDisplayValue("1234567@cnt.me"),
+    ).not.toBeInTheDocument();
+
+    fillAddress();
+    fireEvent.focusOut(
+      document.getElementById("ship-postal_code") as HTMLElement,
+    );
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    expect(onAutoSave.mock.calls[0][0].email).toBe("1234567@cnt.me");
   });
 });

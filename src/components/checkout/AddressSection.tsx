@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import type { User } from "@/contexts/AuthContext";
 import { useCountryStates } from "@/hooks/useCountryStates";
+import { guestEmail, isSyntheticEmail } from "@/lib/synthetic-email";
 import {
   type AddressFormData,
   addressToFormData,
@@ -120,7 +121,10 @@ export function AddressSection({
         offeredAddresses[0])
       : undefined;
 
-  const [typedEmail, setTypedEmail] = useState(cart.email || user?.email || "");
+  const initialEmail = cart.email || user?.email || "";
+  const [typedEmail, setTypedEmail] = useState(
+    isSyntheticEmail(initialEmail) ? "" : initialEmail,
+  );
   // Lock the email field only once the account email is actually loaded. The
   // server-derived `isAuthenticated` can be true while the AuthContext `user` is
   // still null — during hydration, or after a transient sync is preserved as
@@ -133,7 +137,24 @@ export function AddressSection({
   // yet and `user` arrives after the first render, so state seeded from either
   // would stay empty — a blank, disabled field whose address never saves.
   const email = accountEmail || typedEmail;
+  const accountEmailIsSynthetic = isSyntheticEmail(accountEmail);
   const defaultCountryIso = countries[0]?.iso ?? "";
+
+  // A guest who leaves the email empty still gets an order: the cart is saved
+  // under one placeholder address, kept for the life of this mount.
+  const fallbackEmailRef = useRef<string | null>(null);
+  const cartEmail = cart.email ?? "";
+  const resolveEmail = useCallback(
+    (typed: string): string => {
+      const trimmed = typed.trim();
+      if (trimmed || isAuthenticated) return trimmed;
+      fallbackEmailRef.current ??= isSyntheticEmail(cartEmail)
+        ? cartEmail
+        : guestEmail();
+      return fallbackEmailRef.current;
+    },
+    [cartEmail, isAuthenticated],
+  );
 
   const [shipAddress, setShipAddress] = useState<AddressFormData>(() => {
     if (initialSavedAddress) return addressToFormData(initialSavedAddress);
@@ -176,19 +197,16 @@ export function AddressSection({
       currentAddress: AddressFormData,
       savedAddrId?: string,
     ) => {
-      if (!currentEmail.trim()) return;
+      const saveEmail = resolveEmail(currentEmail);
+      if (!saveEmail) return;
       if (processingRef.current) return;
 
       if (savedAddrId) {
-        const hash = buildAutoSaveHash(
-          currentEmail,
-          currentAddress,
-          savedAddrId,
-        );
+        const hash = buildAutoSaveHash(saveEmail, currentAddress, savedAddrId);
         if (hash === lastSavedRef.current) return;
         try {
           await onAutoSave({
-            email: currentEmail,
+            email: saveEmail,
             shipping_address_id: savedAddrId,
           });
           lastSavedRef.current = hash;
@@ -200,11 +218,11 @@ export function AddressSection({
 
       if (!isAddressComplete(currentAddress)) return;
 
-      const hash = buildAutoSaveHash(currentEmail, currentAddress);
+      const hash = buildAutoSaveHash(saveEmail, currentAddress);
       if (hash === lastSavedRef.current) return;
       try {
         await onAutoSave({
-          email: currentEmail,
+          email: saveEmail,
           shipping_address: formDataToAddress(currentAddress),
         });
         lastSavedRef.current = hash;
@@ -212,7 +230,7 @@ export function AddressSection({
         // Allow retry on next blur
       }
     },
-    [onAutoSave],
+    [onAutoSave, resolveEmail],
   );
 
   // Auto-save the pre-selected saved address once an email is available. The
@@ -257,7 +275,7 @@ export function AddressSection({
     if (isAddressComplete(shipAddress) || selectedSavedAddressId) {
       tryAutoSave(email, shipAddress, selectedSavedAddressId);
     } else {
-      onEmailBlur(email);
+      onEmailBlur(resolveEmail(email));
     }
   };
 
@@ -319,21 +337,33 @@ export function AddressSection({
             </Link>
           )}
         </div>
-        <Input
-          type="email"
-          autoComplete="email"
-          spellCheck={false}
-          id="email"
-          required
-          value={email}
-          onChange={(e) => setTypedEmail(e.target.value)}
-          onBlur={handleEmailBlur}
-          disabled={hasAccountEmail}
-          placeholder={t("emailAddress")}
-        />
-        {hasAccountEmail && (
+        {accountEmailIsSynthetic ? (
+          <p className="text-sm text-gray-600">{t("accountWithoutEmail")}</p>
+        ) : (
+          <>
+            <Input
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              id="email"
+              value={email}
+              onChange={(e) => setTypedEmail(e.target.value)}
+              onBlur={handleEmailBlur}
+              disabled={hasAccountEmail}
+              placeholder={t(
+                isAuthenticated ? "emailAddress" : "emailOptional",
+              )}
+            />
+            {hasAccountEmail && (
+              <p className="text-xs text-gray-500 mt-1.5">
+                {t("usingAccountEmail")}
+              </p>
+            )}
+          </>
+        )}
+        {!isAuthenticated && (
           <p className="text-xs text-gray-500 mt-1.5">
-            {t("usingAccountEmail")}
+            {t("emailOptionalHint")}
           </p>
         )}
       </div>

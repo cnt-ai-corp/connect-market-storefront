@@ -10,6 +10,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateCustomer } from "@/lib/data/customer";
+import { isSyntheticEmail } from "@/lib/synthetic-email";
 
 // Inner form component that resets when user changes (via key prop)
 function ProfileForm({
@@ -26,11 +27,15 @@ function ProfileForm({
 }) {
   const t = useTranslations("profile");
   const ta = useTranslations("account");
+  // A placeholder address is not the customer's email: the field starts empty
+  // and is sent only once the customer types one.
+  const hasSyntheticEmail = isSyntheticEmail(user.email);
+  const savedEmail = hasSyntheticEmail ? "" : user.email || "";
   // Initialize form data from user props - no useEffect needed
   const [formData, setFormData] = useState({
     first_name: user.first_name || "",
     last_name: user.last_name || "",
-    email: user.email || "",
+    email: savedEmail,
   });
   const [currentPassword, setCurrentPassword] = useState("");
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -38,7 +43,7 @@ function ProfileForm({
   const [error, setError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const emailChanged = formData.email.trim() !== user.email;
+  const emailChanged = formData.email.trim() !== savedEmail;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +52,9 @@ function ProfileForm({
     setSaving(true);
 
     const result = await updateCustomer({
-      ...formData,
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      ...(formData.email && { email: formData.email }),
       ...(emailChanged && { current_password: currentPassword }),
     });
 
@@ -116,7 +123,7 @@ function ProfileForm({
                 autoComplete="email"
                 spellCheck={false}
                 id="email"
-                required
+                required={!hasSyntheticEmail}
                 value={formData.email}
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
@@ -202,12 +209,14 @@ function ProfileForm({
               </dt>
               <dd className="mt-1 text-sm text-gray-900">{user.id}</dd>
             </div>
-            <div>
-              <dt className="text-sm font-medium text-gray-500">
-                {t("email")}
-              </dt>
-              <dd className="mt-1 text-sm text-gray-900">{user.email}</dd>
-            </div>
+            {!hasSyntheticEmail && (
+              <div>
+                <dt className="text-sm font-medium text-gray-500">
+                  {t("email")}
+                </dt>
+                <dd className="mt-1 text-sm text-gray-900">{user.email}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </div>

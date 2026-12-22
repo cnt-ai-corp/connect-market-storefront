@@ -18,6 +18,7 @@ import { trackPurchase } from "@/lib/analytics/gtm";
 import type { InstallmentOrderSummary } from "@/lib/connect-market/installment-programs";
 import { getCompletedOrder } from "@/lib/data/checkout";
 import { getOrderInstallment } from "@/lib/data/installments";
+import { isSyntheticEmail } from "@/lib/synthetic-email";
 import { getCachedCompletedOrder } from "@/lib/utils/completed-order-cache";
 import { extractBasePath } from "@/lib/utils/path";
 import { lineItemAmount } from "@/lib/utils/price";
@@ -153,6 +154,7 @@ export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
     purchase.billing_address?.full_name ||
     purchase.shipping_address?.full_name ||
     "";
+  const hasMailbox = !!purchase.email && !isSyntheticEmail(purchase.email);
 
   return (
     <div className="py-8 max-w-2xl mx-auto">
@@ -172,7 +174,9 @@ export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
             {t("poNumber", { number: purchase.po_number })}
           </p>
         )}
-        <p className="text-sm text-gray-400 mt-2">{t("emailConfirmation")}</p>
+        {hasMailbox && (
+          <p className="text-sm text-gray-400 mt-2">{t("emailConfirmation")}</p>
+        )}
         {purchase.split && (
           <p className="text-sm text-gray-500 mt-2">
             {t("splitDeliveries", { count: purchase.segments.length })}
@@ -324,7 +328,7 @@ export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
           )}
         </div>
 
-        {purchase.email && (
+        {hasMailbox && (
           <div className="px-6 py-3 border-t border-gray-200">
             <p className="text-sm text-gray-500">
               {t("confirmationSentTo")}{" "}
