@@ -12,7 +12,14 @@ import type {
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type Ref,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { AddressEditModal } from "@/components/checkout/AddressEditModal";
 import { AddressFormFields } from "@/components/checkout/AddressFormFields";
 import {
@@ -30,7 +37,13 @@ import {
   updateAddressField,
 } from "@/lib/utils/address";
 
+export interface AddressSectionHandle {
+  /** The email the field holds right now, before any placeholder fallback. */
+  getEmail(): string;
+}
+
 interface AddressSectionProps {
+  ref?: Ref<AddressSectionHandle>;
   cart: Cart;
   countries: Country[];
   /** Everything the cart accepts, each entry naming the book it came out of.
@@ -82,6 +95,7 @@ function buildAutoSaveHash(
 }
 
 export function AddressSection({
+  ref,
   cart,
   countries,
   selectableAddresses,
@@ -131,31 +145,37 @@ export function AddressSection({
   // `stale` — so keying off `isAuthenticated` alone would leave the field
   // disabled and blank, blocking checkout. Gate on the account email instead.
   const accountEmail = isAuthenticated ? user?.email : undefined;
-  const hasAccountEmail = !!accountEmail;
+  const accountEmailIsSynthetic = isSyntheticEmail(accountEmail);
+  // A placeholder account email is never shown or locked: the buyer types one.
+  const realAccountEmail = accountEmailIsSynthetic ? undefined : accountEmail;
+  const hasAccountEmail = !!realAccountEmail;
   // A locked field shows, and saves, the account email. It is derived rather
   // than copied into state: on a fresh load of checkout the cart has no email
   // yet and `user` arrives after the first render, so state seeded from either
   // would stay empty — a blank, disabled field whose address never saves.
-  const email = accountEmail || typedEmail;
-  const accountEmailIsSynthetic = isSyntheticEmail(accountEmail);
+  const email = realAccountEmail || typedEmail;
   // Without a real email the phone is the only way to reach the buyer.
   const phoneRequired = !email.trim() || isSyntheticEmail(email);
   const defaultCountryIso = countries[0]?.iso ?? "";
+  useImperativeHandle(ref, () => ({ getEmail: () => email.trim() }), [email]);
 
   // A guest who leaves the email empty still gets an order: the cart is saved
-  // under one placeholder address, kept for the life of this mount.
+  // under one placeholder address, kept for the life of this mount. A signed-in
+  // buyer who leaves it empty is saved under the account email, even a
+  // placeholder one.
   const fallbackEmailRef = useRef<string | null>(null);
   const cartEmail = cart.email ?? "";
   const resolveEmail = useCallback(
     (typed: string): string => {
       const trimmed = typed.trim();
-      if (trimmed || isAuthenticated) return trimmed;
+      if (trimmed) return trimmed;
+      if (isAuthenticated) return accountEmail ?? "";
       fallbackEmailRef.current ??= isSyntheticEmail(cartEmail)
         ? cartEmail
         : guestEmail();
       return fallbackEmailRef.current;
     },
-    [cartEmail, isAuthenticated],
+    [accountEmail, cartEmail, isAuthenticated],
   );
 
   const [shipAddress, setShipAddress] = useState<AddressFormData>(() => {
@@ -241,7 +261,7 @@ export function AddressSection({
   // than the initial default.
   useEffect(() => {
     if (mountAutoSaveFiredRef.current) return;
-    if (!initialSavedAddress || !email.trim()) return;
+    if (!initialSavedAddress || !resolveEmail(email)) return;
 
     mountAutoSaveFiredRef.current = true;
     tryAutoSave(email, shipAddress, selectedSavedAddressId);
@@ -251,6 +271,7 @@ export function AddressSection({
     shipAddress,
     selectedSavedAddressId,
     tryAutoSave,
+    resolveEmail,
   ]);
 
   const updateShipAddress = (field: keyof AddressFormData, value: string) => {
@@ -339,29 +360,30 @@ export function AddressSection({
             </Link>
           )}
         </div>
-        {accountEmailIsSynthetic ? (
-          <p className="text-sm text-gray-600">{t("accountWithoutEmail")}</p>
-        ) : (
-          <>
-            <Input
-              type="email"
-              autoComplete="email"
-              spellCheck={false}
-              id="email"
-              value={email}
-              onChange={(e) => setTypedEmail(e.target.value)}
-              onBlur={handleEmailBlur}
-              disabled={hasAccountEmail}
-              placeholder={t(
-                isAuthenticated ? "emailAddress" : "emailOptional",
-              )}
-            />
-            {hasAccountEmail && (
-              <p className="text-xs text-gray-500 mt-1.5">
-                {t("usingAccountEmail")}
-              </p>
-            )}
-          </>
+        <Input
+          type="email"
+          autoComplete="email"
+          spellCheck={false}
+          id="email"
+          value={email}
+          onChange={(e) => setTypedEmail(e.target.value)}
+          onBlur={handleEmailBlur}
+          disabled={hasAccountEmail}
+          placeholder={t(
+            isAuthenticated && !accountEmailIsSynthetic
+              ? "emailAddress"
+              : "emailOptional",
+          )}
+        />
+        {hasAccountEmail && (
+          <p className="text-xs text-gray-500 mt-1.5">
+            {t("usingAccountEmail")}
+          </p>
+        )}
+        {accountEmailIsSynthetic && !email && (
+          <p className="text-xs text-gray-500 mt-1.5">
+            {t("accountWithoutEmail")}
+          </p>
         )}
         {!isAuthenticated && (
           <p className="text-xs text-gray-500 mt-1.5">

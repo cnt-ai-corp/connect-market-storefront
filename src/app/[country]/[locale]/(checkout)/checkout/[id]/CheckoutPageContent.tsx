@@ -20,7 +20,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { AddressSection } from "@/components/checkout/AddressSection";
+import {
+  AddressSection,
+  type AddressSectionHandle,
+} from "@/components/checkout/AddressSection";
 import { DeliveryMethodSection } from "@/components/checkout/DeliveryMethodSection";
 import {
   type PaymentCompleteResult,
@@ -62,6 +65,7 @@ import {
   completeCheckoutOrder,
   completeCheckoutPaymentSession,
 } from "@/lib/data/payment";
+import { isSyntheticEmail } from "@/lib/synthetic-email";
 import { extractBasePath } from "@/lib/utils/path";
 import { CheckoutSidebar } from "./CheckoutSidebar";
 import type { CheckoutInitialData } from "./page";
@@ -153,6 +157,16 @@ function CheckoutPageContentInner({
   const beginCheckoutFiredRef = useRef(false);
   const paymentRef = useRef<PaymentSectionHandle>(null);
   const purchaseOrderRef = useRef<PurchaseOrderSectionHandle>(null);
+  const addressRef = useRef<AddressSectionHandle>(null);
+  // Email and address saves that have started and not finished. Pay waits for
+  // them, so it reads the cart as it will be once they land.
+  const pendingSavesRef = useRef(new Set<Promise<void>>());
+  const trackSave = useCallback((save: Promise<void>): Promise<void> => {
+    const settled = save.catch(() => {});
+    pendingSavesRef.current.add(settled);
+    void settled.then(() => pendingSavesRef.current.delete(settled));
+    return save;
+  }, []);
 
   // Handle code application (discount code or gift card — single input field)
   const handleApplyCode = useCallback(async (code: string) => {
@@ -339,7 +353,7 @@ function CheckoutPageContentInner({
   }, [contextCart, cartId, cart, basePath]);
 
   // Handle email blur — persist email as the first backend call
-  const handleEmailBlur = useCallback(async (email: string) => {
+  const saveEmailOnBlur = useCallback(async (email: string) => {
     const currentOrder = cartRef.current;
     if (!currentOrder || !email.trim()) return;
 
@@ -349,15 +363,20 @@ function CheckoutPageContentInner({
     try {
       const result = await updateOrderAddresses(currentOrder.id, { email });
       if (result.success && result.cart) {
+        cartRef.current = result.cart;
         setCart(result.cart);
       }
     } catch {
       // Email save failure is not critical — will be caught on "Pay now"
     }
   }, []);
+  const handleEmailBlur = useCallback(
+    (email: string) => trackSave(saveEmailOnBlur(email)),
+    [saveEmailOnBlur, trackSave],
+  );
 
   // Handle auto-save (address + email on blur)
-  const handleAutoSave = useCallback(
+  const saveAddress = useCallback(
     async (addressData: {
       email: string;
       shipping_address?: CartAddressParams;
@@ -386,6 +405,7 @@ function CheckoutPageContentInner({
         }
 
         if (updateResult.cart) {
+          cartRef.current = updateResult.cart;
           setCart(updateResult.cart);
         }
       } catch {
@@ -395,6 +415,11 @@ function CheckoutPageContentInner({
       }
     },
     [],
+  );
+  const handleAutoSave = useCallback(
+    (addressData: Parameters<typeof saveAddress>[0]) =>
+      trackSave(saveAddress(addressData)),
+    [saveAddress, trackSave],
   );
 
   // Handle the purchase-order reference. Written on blur, and once more at
@@ -621,17 +646,25 @@ function CheckoutPageContentInner({
     // none at all, which no requirement would catch.
     if ((await purchaseOrderRef.current?.flush()) === false) return;
 
-    // A signed-in customer's email sits in a locked field that never blurs, so
-    // it reaches the cart only alongside an address save. When nothing has
-    // been saved since checkout loaded (a reload onto a cart that already has
-    // an address), write it here so the order isn't refused for a missing
-    // email.
+    // A save that is still on its way may change the cart, so let it land
+    // before the cart is compared below.
+    await Promise.all(pendingSavesRef.current);
+    const savedCart = cartRef.current ?? cart;
+
+    // The email the order goes out with. A real account email always wins.
+    // Otherwise the buyer's own entry wins over a placeholder account email,
+    // which is written only when the cart has no email at all.
     const accountEmail = isAuthenticated ? user?.email : undefined;
-    if (accountEmail && cart.email !== accountEmail) {
+    const typedEmail = addressRef.current?.getEmail() ?? "";
+    const targetEmail =
+      accountEmail && !isSyntheticEmail(accountEmail)
+        ? accountEmail
+        : typedEmail || (!savedCart.email ? accountEmail : undefined);
+    if (targetEmail && targetEmail !== savedCart.email) {
       let emailResult: Awaited<ReturnType<typeof updateOrderAddresses>>;
       try {
-        emailResult = await updateOrderAddresses(cart.id, {
-          email: accountEmail,
+        emailResult = await updateOrderAddresses(savedCart.id, {
+          email: targetEmail,
         });
       } catch {
         setError(t("generalError"));
@@ -801,6 +834,7 @@ function CheckoutPageContentInner({
         {/* Contact + Delivery */}
         <div id="checkout-section-address">
           <AddressSection
+            ref={addressRef}
             cart={cart}
             countries={countries}
             selectableAddresses={selectableAddresses}

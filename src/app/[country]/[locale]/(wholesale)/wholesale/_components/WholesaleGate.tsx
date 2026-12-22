@@ -3,6 +3,7 @@ import { MainContent, SkipLink } from "@/components/layout/SkipLink";
 import { CartProvider } from "@/contexts/CartContext";
 import { getCustomer } from "@/lib/data/customer";
 import { getWholesaleChannel } from "@/lib/data/wholesale";
+import { isSyntheticEmail } from "@/lib/synthetic-email";
 import { isWholesaleApproved } from "@/lib/wholesale";
 import { WholesaleApplicationPending } from "./WholesaleApplicationPending";
 import { WholesaleGuestBrowse } from "./WholesaleGuestBrowse";
@@ -85,6 +86,15 @@ export async function WholesaleGate({
     );
   }
 
+  // A placeholder address from a Connect ID account without email is never
+  // shown to the buyer.
+  const visibleEmail = isSyntheticEmail(customer.email)
+    ? undefined
+    : customer.email;
+  const displayName =
+    [customer.first_name, customer.last_name].filter(Boolean).join(" ") ||
+    visibleEmail;
+
   if (!isWholesaleApproved(customer)) {
     return (
       <>
@@ -92,21 +102,13 @@ export async function WholesaleGate({
         <MainContent>
           <WholesaleApplicationPending
             basePath={basePath}
-            customerName={
-              [customer.first_name, customer.last_name]
-                .filter(Boolean)
-                .join(" ") || customer.email
-            }
-            email={customer.email}
+            customerName={displayName}
+            email={visibleEmail}
           />
         </MainContent>
       </>
     );
   }
-
-  const displayName =
-    [customer.first_name, customer.last_name].filter(Boolean).join(" ") ||
-    customer.email;
 
   return (
     <CartProvider surface="wholesale">

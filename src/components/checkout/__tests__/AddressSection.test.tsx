@@ -1,5 +1,6 @@
 import type { Cart, Country } from "@spree/sdk";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
@@ -7,7 +8,10 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-import { AddressSection } from "@/components/checkout/AddressSection";
+import {
+  AddressSection,
+  type AddressSectionHandle,
+} from "@/components/checkout/AddressSection";
 import type { User } from "@/contexts/AuthContext";
 
 const countries = [{ iso: "US", name: "United States" }] as Country[];
@@ -319,5 +323,106 @@ describe("AddressSection phone field with saved addresses", () => {
 
     expect(phone).toHaveAttribute("aria-label", "phone");
     expect(phone).not.toHaveAttribute("aria-required");
+  });
+});
+
+describe("AddressSection email for a signed-in buyer whose account email is a placeholder", () => {
+  const placeholderUser: User = { ...user, email: "1234567@cnt.me" };
+  const savedAddress = {
+    id: "addr_a",
+    first_name: "Ada",
+    last_name: "Lovelace",
+    address1: "1 Main St",
+    city: "New York",
+    postal_code: "10001",
+    country_iso: "US",
+    is_default_shipping: true,
+  } as unknown as React.ComponentProps<
+    typeof AddressSection
+  >["selectableAddresses"][number];
+
+  it("shows an empty, enabled email field with the no-email note", () => {
+    renderSection({ user: placeholderUser });
+    const input = screen.getByPlaceholderText("emailOptional");
+
+    expect(input).toHaveValue("");
+    expect(input).not.toBeDisabled();
+    expect(screen.getByText("accountWithoutEmail")).toBeInTheDocument();
+  });
+
+  it("keeps the typed email on blur and when the address is saved", async () => {
+    const onEmailBlur = vi.fn().mockResolvedValue(undefined);
+    const { onAutoSave } = renderSection({
+      user: placeholderUser,
+      onEmailBlur,
+    });
+    const input = screen.getByPlaceholderText("emailOptional");
+
+    fireEvent.change(input, { target: { value: "buyer2@shop.test" } });
+    expect(input).toHaveValue("buyer2@shop.test");
+    expect(screen.queryByText("accountWithoutEmail")).not.toBeInTheDocument();
+
+    fireEvent.blur(input);
+    expect(onEmailBlur).toHaveBeenCalledWith("buyer2@shop.test");
+
+    fillAddress();
+    fireEvent.focusOut(
+      document.getElementById("ship-postal_code") as HTMLElement,
+    );
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    expect(onAutoSave.mock.calls[0][0].email).toBe("buyer2@shop.test");
+    expect(input).toHaveValue("buyer2@shop.test");
+  });
+
+  it("saves the saved address with the placeholder account email, and requires the phone", async () => {
+    const { onAutoSave } = renderSection({
+      user: placeholderUser,
+      selectableAddresses: [savedAddress],
+    });
+
+    await waitFor(() => expect(onAutoSave).toHaveBeenCalledTimes(1));
+    expect(onAutoSave.mock.calls[0][0]).toEqual({
+      email: "1234567@cnt.me",
+      shipping_address_id: "addr_a",
+    });
+
+    const radios = screen.getAllByRole("radio");
+    fireEvent.click(radios[radios.length - 1]);
+    const phone = document.getElementById("ship-phone") as HTMLElement;
+    expect(phone).toHaveAttribute("aria-label", "phoneRequired");
+    expect(phone).toHaveAttribute("aria-required", "true");
+  });
+});
+
+describe("AddressSection email for a signed-in buyer with a real account email", () => {
+  it("locks the field to the account email", () => {
+    renderSection({ user });
+    const input = screen.getByPlaceholderText("emailAddress");
+
+    expect(input).toHaveValue("buyer@example.com");
+    expect(input).toBeDisabled();
+    expect(screen.queryByText("accountWithoutEmail")).not.toBeInTheDocument();
+  });
+});
+
+describe("AddressSection handle for the email at Pay", () => {
+  it("returns the email a placeholder-account buyer typed, without the placeholder", () => {
+    const handle = createRef<AddressSectionHandle>();
+    renderSection({
+      ref: handle,
+      user: { ...user, email: "1234567@cnt.me" },
+    });
+    expect(handle.current?.getEmail()).toBe("");
+
+    fireEvent.change(screen.getByPlaceholderText("emailOptional"), {
+      target: { value: "  typed@shop.test " },
+    });
+    expect(handle.current?.getEmail()).toBe("typed@shop.test");
+  });
+
+  it("returns the account email for a buyer with a real one", () => {
+    const handle = createRef<AddressSectionHandle>();
+    renderSection({ ref: handle, user });
+    expect(handle.current?.getEmail()).toBe("buyer@example.com");
   });
 });

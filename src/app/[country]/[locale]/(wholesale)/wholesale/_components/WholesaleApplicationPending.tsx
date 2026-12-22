@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Clock, LogOut, Mail } from "lucide-react";
+import { ArrowLeft, Clock, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,8 @@ import { useAuth } from "@/contexts/AuthContext";
 
 interface WholesaleApplicationPendingProps {
   basePath: string;
-  customerName: string;
-  email: string;
+  customerName?: string;
+  email?: string;
 }
 
 /**
@@ -43,23 +43,25 @@ export function WholesaleApplicationPending({
           <CardDescription>{t("pending.description")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <dl className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">{t("pending.nameLabel")}</dt>
-              <dd className="font-medium text-slate-900">{customerName}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">{t("pending.emailLabel")}</dt>
-              <dd className="font-medium text-slate-900">{email}</dd>
-            </div>
-          </dl>
+          {(customerName || email) && (
+            <dl className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+              {customerName && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-slate-500">{t("pending.nameLabel")}</dt>
+                  <dd className="font-medium text-slate-900">{customerName}</dd>
+                </div>
+              )}
+              {email && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-slate-500">{t("pending.emailLabel")}</dt>
+                  <dd className="font-medium text-slate-900">{email}</dd>
+                </div>
+              )}
+            </dl>
+          )}
 
           <div className="space-y-2 text-sm text-slate-600">
             <p>{t("pending.whatNext")}</p>
-            <p className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-slate-400" />
-              {t("pending.support")}
-            </p>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
