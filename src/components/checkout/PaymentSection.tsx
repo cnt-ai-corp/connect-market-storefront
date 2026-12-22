@@ -27,6 +27,10 @@ import {
   type AdyenPaymentFormHandle,
 } from "@/components/checkout/AdyenPaymentForm";
 import {
+  InstallmentsPaymentForm,
+  type InstallmentsPaymentFormHandle,
+} from "@/components/checkout/InstallmentsPaymentForm";
+import {
   type PayPalApprovalOutcome,
   PayPalPaymentForm,
   type PayPalPaymentFormHandle,
@@ -40,6 +44,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCountryStates } from "@/hooks/useCountryStates";
 import { getCreditCards } from "@/lib/data/credit-cards";
+import { startInstallmentsPayment } from "@/lib/data/installments";
 import {
   createCheckoutPaymentSession,
   createDirectPayment,
@@ -56,6 +61,8 @@ import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
 import { extractBasePath } from "@/lib/utils/path";
 import {
   adyenMinorUnits,
+  createsPaymentSession,
+  isInstallmentsMethod,
   paypalClientId,
   resolveGatewayId,
 } from "@/lib/utils/payment-gateway";
@@ -84,6 +91,8 @@ interface PaymentSectionProps {
   processing: boolean;
   setProcessing: (processing: boolean) => void;
   onSessionMethodChange?: (isSessionBased: boolean) => void;
+  /** Whether installments is the selected method, for the submit button's label. */
+  onInstallmentsChange?: (isInstallments: boolean) => void;
   /** Whether the payment form shows a step the shopper must complete. */
   onShopperActionChange?: (shown: boolean) => void;
   errors?: string[];
@@ -142,6 +151,7 @@ export function PaymentSection({
   processing,
   setProcessing,
   onSessionMethodChange,
+  onInstallmentsChange,
   onShopperActionChange,
   errors,
 }: PaymentSectionProps) {
@@ -189,6 +199,15 @@ export function PaymentSection({
     prevIsSessionRef.current = isSessionBased;
     onSessionMethodChangeRef.current?.(isSessionBased);
   }, [isSessionBased]);
+
+  const isInstallments = selectedMethod
+    ? isInstallmentsMethod(selectedMethod)
+    : false;
+  const onInstallmentsChangeRef = useRef(onInstallmentsChange);
+  onInstallmentsChangeRef.current = onInstallmentsChange;
+  useEffect(() => {
+    onInstallmentsChangeRef.current?.(isInstallments);
+  }, [isInstallments]);
 
   // ── Billing address ─────────────────────────────────────────────────
   const shipAddressData = useMemo(
@@ -245,6 +264,7 @@ export function PaymentSection({
     | StripePaymentFormHandle
     | AdyenPaymentFormHandle
     | PayPalPaymentFormHandle
+    | InstallmentsPaymentFormHandle
     | null
   >(null);
   const initRef = useRef(false);
@@ -259,7 +279,8 @@ export function PaymentSection({
       handle:
         | StripePaymentFormHandle
         | AdyenPaymentFormHandle
-        | PayPalPaymentFormHandle,
+        | PayPalPaymentFormHandle
+        | InstallmentsPaymentFormHandle,
     ) => {
       gatewayHandleRef.current = handle;
     },
@@ -398,7 +419,7 @@ export function PaymentSection({
     if (initRef.current) return;
     if (!selectedMethod) return;
     if (isZeroAmount) return;
-    if (!isSessionBased) return;
+    if (!isSessionBased || !createsPaymentSession(selectedMethod)) return;
 
     initRef.current = true;
     initSessionWithSavedCards(selectedMethod);
@@ -489,6 +510,8 @@ export function PaymentSection({
   useEffect(() => {
     if (!initRef.current) return;
     if (!isSessionBased || !selectedMethod) return;
+    // Installments makes its session on Place order, not on an amount change.
+    if (!createsPaymentSession(selectedMethod)) return;
     // Saved-card init is still loading and will create the session against
     // the server's current total; recreating it now would supersede the init
     // and drop the saved default card. Once the session exists this effect
@@ -541,7 +564,7 @@ export function PaymentSection({
     const newMethod = paymentMethods.find((pm) => pm.id === methodId);
     if (!newMethod) return;
 
-    if (newMethod.session_required) {
+    if (createsPaymentSession(newMethod)) {
       if (!initRef.current) {
         initRef.current = true;
         initSessionWithSavedCards(newMethod);
@@ -838,6 +861,26 @@ export function PaymentSection({
             }
 
             // 2. Process payment based on method type
+            // Installments: the session is created now, on Place order, and the
+            // browser leaves for the provider's page. The order completes when
+            // the buyer returns, so nothing is charged here.
+            if (isInstallmentsMethod(selectedMethod)) {
+              const handle = gatewayHandleRef.current;
+              if (!handle) {
+                setProcessing(false);
+                return { error: t("failedToInitPayment") };
+              }
+              const basePath = extractBasePath(window.location.pathname);
+              const returnUrl = `${window.location.origin}${basePath}/confirm-payment/${cart.id}`;
+              const { error } = await handle.confirmPayment(returnUrl);
+              if (error) {
+                setGatewayError(error);
+                setProcessing(false);
+                return { error };
+              }
+              return {};
+            }
+
             if (selectedMethod.session_required) {
               // Session-based flow (Stripe, Adyen, etc.)
               if (!(await awaitAmountSync())) {
@@ -1119,7 +1162,24 @@ export function PaymentSection({
               {/* Sub-form for the selected method */}
               {isSelected && (
                 <div className="border-t bg-gray-50">
-                  {pm.session_required ? (
+                  {isInstallmentsMethod(pm) ? (
+                    <>
+                      <InstallmentsPaymentForm
+                        onReady={handleGatewayReady}
+                        onStart={() => startInstallmentsPayment(cart.id, pm.id)}
+                      />
+                      {gatewayError && (
+                        <div className="px-4 pb-4">
+                          <div className="rounded-sm border border-red-300 bg-red-50 px-4 py-3">
+                            <p className="text-sm text-red-700 flex items-center gap-2">
+                              <CircleAlert className="h-4 w-4 flex-shrink-0" />
+                              {gatewayError}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : pm.session_required ? (
                     <>
                       {/* Stripe: saved cards selector */}
                       {pmGatewayId === "stripe" && (

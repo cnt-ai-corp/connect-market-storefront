@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { PaymentIcon } from "react-svg-credit-card-payment-icons";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { getCardIconType, getCardLabel } from "@/lib/utils/credit-card";
+import { isInstallmentsMethod } from "@/lib/utils/payment-gateway";
 
 interface PaymentInfoProps {
   payment: Payment;
@@ -77,6 +78,9 @@ export function PaymentInfo({
     );
   }
 
+  const installments =
+    !!payment.payment_method && isInstallmentsMethod(payment.payment_method);
+
   return (
     <div>
       <p className="text-sm font-medium text-gray-900">
@@ -85,6 +89,9 @@ export function PaymentInfo({
       <p className="text-xs text-gray-500">
         {formatMoney(payment.amount, currency)}
       </p>
+      {installments && (
+        <p className="text-xs text-gray-500">{t("installmentsPlaced")}</p>
+      )}
     </div>
   );
 }

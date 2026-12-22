@@ -140,6 +140,7 @@ function CheckoutPageContentInner({
   const [policyConsent, setPolicyConsent] = useState(false);
   const [policyError, setPolicyError] = useState(false);
   const [isSessionPayment, setIsSessionPayment] = useState(true);
+  const [isInstallmentsPayment, setIsInstallmentsPayment] = useState(false);
 
   const fulfillments = cart?.fulfillments ?? [];
 
@@ -859,6 +860,7 @@ function CheckoutPageContentInner({
             processing={processing}
             setProcessing={setProcessing}
             onSessionMethodChange={setIsSessionPayment}
+            onInstallmentsChange={setIsInstallmentsPayment}
             onShopperActionChange={setShopperAction}
             errors={sectionErrors.payment}
           />
@@ -890,6 +892,8 @@ function CheckoutPageContentInner({
               <Loader2 className="h-4 w-4 animate-spin" />
               {tc("processing")}
             </>
+          ) : isInstallmentsPayment ? (
+            t("installmentsContinue")
           ) : isSessionPayment ? (
             t("payNow")
           ) : (

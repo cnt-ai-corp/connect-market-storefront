@@ -9,6 +9,7 @@ import {
   requireCartId,
   type Surface,
 } from "@/lib/spree";
+import { resolveGatewayId } from "@/lib/utils/payment-gateway";
 import { getCart } from "./cart";
 import {
   getCompletedOrder,
@@ -187,6 +188,13 @@ export async function completeCheckoutOrder(
  * Confirms payment and completes the order after returning from an offsite
  * payment gateway (e.g. CashApp, 3D Secure).
  */
+/** Installments statuses after which the order is not placed and the cart stays. */
+const INSTALLMENT_NOT_PLACED_STATUSES = new Set([
+  "failed",
+  "canceled",
+  "expired",
+]);
+
 export async function confirmPaymentAndCompleteCart(
   cartId: string,
   sessionId?: string,
@@ -194,7 +202,9 @@ export async function confirmPaymentAndCompleteCart(
   redirectResult?: string,
   adyenSessionId?: string,
 ): Promise<
-  { success: true; order: unknown } | { success: false; error: string }
+  | { success: true; order: unknown }
+  | { success: false; error: string }
+  | { success: false; pending: true; status: string }
 > {
   // Cookies may have been cleared during the offsite redirect, so verify the
   // surface against the cart's own channel rather than trusting the cookie.
@@ -237,7 +247,26 @@ export async function confirmPaymentAndCompleteCart(
         sessionResult ? { session_result: sessionResult } : undefined,
         options,
       );
-      if (completeResult.status === "failed") {
+      if (
+        resolveGatewayId(completeResult.payment_method?.type ?? "") ===
+        "installments"
+      ) {
+        // The buyer may still be signing. Only a settled "completed" goes on
+        // to the order; an unknown status counts as still in progress.
+        if (completeResult.status !== "completed") {
+          if (INSTALLMENT_NOT_PLACED_STATUSES.has(completeResult.status)) {
+            return {
+              success: false,
+              error: await actionError("installmentsNotPlaced"),
+            };
+          }
+          return {
+            success: false,
+            pending: true,
+            status: completeResult.status,
+          };
+        }
+      } else if (completeResult.status === "failed") {
         return {
           success: false,
           error: await actionError("paymentNotSuccessful"),

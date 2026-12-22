@@ -9,7 +9,13 @@
  */
 
 /** Known gateway identifiers for conditional SDK loading */
-export type GatewayId = "stripe" | "adyen" | "paypal" | "razorpay" | "unknown";
+export type GatewayId =
+  | "stripe"
+  | "adyen"
+  | "paypal"
+  | "razorpay"
+  | "installments"
+  | "unknown";
 
 /**
  * Map Spree PaymentMethod.type (API shorthand) → frontend gateway ID.
@@ -49,6 +55,8 @@ const GATEWAY_TYPE_MAP: Record<string, GatewayId> = {
   razorpay: "razorpay",
   "SpreeRazorpayCheckout::Gateway": "razorpay",
   "Spree::Gateway::RazorpayGateway": "razorpay",
+  // Installments (Connect Market): the buyer signs on the provider's page
+  installments: "installments",
 };
 
 /**
@@ -57,6 +65,30 @@ const GATEWAY_TYPE_MAP: Record<string, GatewayId> = {
  */
 export function resolveGatewayId(paymentMethodType: string): GatewayId {
   return GATEWAY_TYPE_MAP[paymentMethodType] ?? "unknown";
+}
+
+/**
+ * Whether the method is installments. Its session is created only when the
+ * buyer presses Place order, so selecting it or changing the total makes none.
+ */
+export function isInstallmentsMethod(method: {
+  type: string;
+  session_required: boolean;
+}): boolean {
+  return (
+    method.session_required && resolveGatewayId(method.type) === "installments"
+  );
+}
+
+/**
+ * Whether selecting the method creates a payment session right away. Every
+ * session method does, except installments.
+ */
+export function createsPaymentSession(method: {
+  type: string;
+  session_required: boolean;
+}): boolean {
+  return method.session_required && !isInstallmentsMethod(method);
 }
 
 /**
