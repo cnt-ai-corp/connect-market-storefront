@@ -2,6 +2,7 @@
 
 import type { Order, OrderGroup, PaymentSession } from "@spree/sdk";
 import { updateTag } from "next/cache";
+import { isHttpsUrl } from "@/lib/connect-market/installments";
 import {
   cacheTagSuffix,
   getCartOptions,
@@ -225,6 +226,20 @@ function clientRefusal(error: unknown): boolean {
 }
 
 /**
+ * The QR code of an open installments contract, when the server shows one.
+ * The QR address and the page address stay apart: each is used in one place only.
+ */
+function installmentQr(session: PaymentSession) {
+  const data = session.external_data ?? {};
+  if (!isHttpsUrl(data.qr_url)) return undefined;
+  return {
+    qrUrl: data.qr_url,
+    pageUrl: isHttpsUrl(data.redirect_url) ? data.redirect_url : undefined,
+    awaitingCustomer: data.awaiting_customer === true,
+  };
+}
+
+/**
  * Confirms payment and completes the order after returning from an offsite
  * payment gateway (e.g. CashApp, 3D Secure).
  *
@@ -241,7 +256,16 @@ export async function confirmPaymentAndCompleteCart(
 ): Promise<
   | { success: true; order: unknown }
   | { success: false; error: string }
-  | { success: false; pending: true; status: string }
+  | {
+      success: false;
+      pending: true;
+      status: string;
+      installment?: {
+        qrUrl?: string;
+        pageUrl?: string;
+        awaitingCustomer: boolean;
+      };
+    }
 > {
   const mayBeUnknown = Boolean(sessionId) && !redirectResult;
   // Cookies may have been cleared during the offsite redirect, so verify the
@@ -330,10 +354,12 @@ export async function confirmPaymentAndCompleteCart(
               error: await actionError("installmentsNotPlaced"),
             };
           }
+          const installment = installmentQr(completeResult);
           return {
             success: false,
             pending: true,
             status: completeResult.status,
+            ...(installment && { installment }),
           };
         }
         installmentsSigned = true;

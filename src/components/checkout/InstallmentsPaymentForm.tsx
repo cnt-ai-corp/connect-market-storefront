@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { InstallmentOption } from "@/components/installments/InstallmentOption";
 import type { InstallmentProgram } from "@/lib/connect-market/installment-programs";
 import { isHttpsUrl } from "@/lib/connect-market/installments";
+import { isDesktop } from "@/lib/utils/desktop";
 import { useLoadingStage } from "@/lib/utils/loading-stage";
 import { withTimeout } from "@/lib/utils/with-timeout";
 
 export type InstallmentsStartResult =
-  | { success: true; redirectUrl: string }
+  | { success: true; redirectUrl: string; waitUrl?: string }
   | { success: false; error: string };
 
 export interface InstallmentsPaymentFormHandle {
@@ -160,7 +161,14 @@ export function InstallmentsPaymentForm({
       if (!isHttpsUrl(result.redirectUrl)) {
         return { error: t("installmentsRedirectFailed") };
       }
-      return { url: result.redirectUrl };
+      // A computer shows the QR code on our page; a phone goes straight to the provider.
+      const { waitUrl } = result;
+      return {
+        url:
+          typeof waitUrl === "string" && waitUrl.startsWith("/") && isDesktop()
+            ? waitUrl
+            : result.redirectUrl,
+      };
     };
 
     onReadyRef.current({

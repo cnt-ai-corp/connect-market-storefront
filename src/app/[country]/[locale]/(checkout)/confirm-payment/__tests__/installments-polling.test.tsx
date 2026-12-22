@@ -14,6 +14,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("session=ps_xyz789"),
 }));
 
+const mockSetSummaryContent = vi.fn();
+vi.mock("@/contexts/CheckoutContext", () => ({
+  useCheckout: () => ({ setSummaryContent: mockSetSummaryContent }),
+}));
+
 vi.mock("@/lib/data/payment", () => ({
   confirmPaymentAndCompleteCart: vi.fn(),
 }));

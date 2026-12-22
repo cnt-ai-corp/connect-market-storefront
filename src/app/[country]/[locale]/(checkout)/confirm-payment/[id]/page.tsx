@@ -1,10 +1,12 @@
 "use client";
 
+import { InstallmentQrBlock } from "@cnt-ai/connect-installments";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { use, useEffect, useRef, useState } from "react";
+import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCheckout } from "@/contexts/CheckoutContext";
 import { confirmPaymentAndCompleteCart } from "@/lib/data/payment";
 import { extractBasePath } from "@/lib/utils/path";
 
@@ -18,6 +20,9 @@ const CHECKS_END_MS = 600_000;
 const CHECK_STALL_MS = 30_000;
 
 type ConfirmResult = Awaited<ReturnType<typeof confirmPaymentAndCompleteCart>>;
+type InstallmentInfo = NonNullable<
+  Extract<ConfirmResult, { pending: true }>["installment"]
+>;
 
 /** The server may already have acted, so the buyer is asked to wait, not told it failed. */
 const UNKNOWN: ConfirmResult = {
@@ -55,7 +60,8 @@ function formatTime(date: Date, locale: string): string {
  * An installments payment can still be waiting for the buyer's signature, or
  * the answer can be lost. The page checks again every 3 seconds for 2 minutes,
  * then every 15 seconds until 10 minutes, and then shows the buyer how to
- * refresh by hand.
+ * refresh by hand. While the buyer signs on a phone, the page keeps the QR
+ * code on screen for the whole wait.
  */
 export default function ConfirmPaymentPage({
   params,
@@ -66,11 +72,25 @@ export default function ConfirmPaymentPage({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const basePath = extractBasePath(pathname);
+  const { setSummaryContent } = useCheckout();
   const [installmentStatus, setInstallmentStatus] = useState<string | null>(
     null,
   );
+  /** The last answer that carried a QR code, with its status. */
+  const [known, setKnown] = useState<{
+    status: string;
+    installment: InstallmentInfo;
+  } | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const [checksEnded, setChecksEnded] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+  // The QR block's refresh button runs the check set up by the effect below.
+  const refreshRef = useRef<() => void>(() => undefined);
+  // this page has no order summary, so the layout must not wait for one.
+  useLayoutEffect(() => {
+    setSummaryContent(null);
+  }, [setSummaryContent]);
+
   // The checks read the latest translator, router and base path through this ref,
   // so a new object on each render does not restart them.
   const latest = useRef({ t, router, basePath });
@@ -146,6 +166,7 @@ export default function ConfirmPaymentPage({
         elapsed < FAST_CHECKS_UNTIL_MS ? CHECK_FAST_MS : CHECK_SLOW_MS;
       if (elapsed + delay > CHECKS_END_MS) {
         autoChecks = false;
+        setChecksEnded(true);
         return;
       }
       scheduled = setTimeout(() => {
@@ -164,6 +185,11 @@ export default function ConfirmPaymentPage({
         return;
       }
       setInstallmentStatus(result.status);
+      if (result.installment) {
+        setKnown({ status: result.status, installment: result.installment });
+      } else if (result.status !== "unknown") {
+        setKnown(null);
+      }
       scheduleNext();
     }
 
@@ -176,6 +202,7 @@ export default function ConfirmPaymentPage({
         // The call has not answered: stop the automatic checks and show the buyer the way on.
         stalled = true;
         autoChecks = false;
+        setChecksEnded(true);
         setInstallmentStatus("unknown");
         setLastCheckedAt(new Date());
         if (active) setBlocked(true);
@@ -186,8 +213,8 @@ export default function ConfirmPaymentPage({
       handle(answer);
     }
 
-    function returnToTab() {
-      if (!active || document.visibilityState !== "visible") return;
+    function refresh() {
+      if (!active) return;
       if (inFlight) {
         // A stalled call holds the server's queue, so only a reload gets a new one.
         // Timers stop in a background tab, so the elapsed time is checked too.
@@ -201,6 +228,12 @@ export default function ConfirmPaymentPage({
       void check();
     }
 
+    function returnToTab() {
+      if (document.visibilityState !== "visible") return;
+      refresh();
+    }
+
+    refreshRef.current = refresh;
     document.addEventListener("visibilitychange", returnToTab);
     void check();
 
@@ -212,6 +245,49 @@ export default function ConfirmPaymentPage({
       document.removeEventListener("visibilitychange", returnToTab);
     };
   }, [cartId, sessionId, sessionResult, redirectResult, adyenSessionId]);
+
+  // The QR code is for Russian only, the one language its texts exist in.
+  const qr =
+    locale === "ru" &&
+    known !== null &&
+    (known.status === "pending" || known.installment.awaitingCustomer)
+      ? known
+      : null;
+
+  // The QR code stays on screen while the buyer signs, so it is checked before the blocked view.
+  if (qr) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 gap-4 px-4">
+        <div className="w-full max-w-md">
+          <InstallmentQrBlock
+            state={qr.status === "pending" ? "waiting" : "processing"}
+            offline={installmentStatus === "unknown"}
+            qrUrl={qr.installment.qrUrl}
+            pageUrl={qr.installment.pageUrl}
+            onRefresh={() => refreshRef.current()}
+          />
+        </div>
+        {checksEnded && installmentStatus !== "unknown" && (
+          <>
+            {lastCheckedAt && (
+              <p className="text-xs text-gray-500">
+                {t("installmentsLastChecked", {
+                  time: formatTime(lastCheckedAt, locale),
+                })}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => refreshRef.current()}
+              className="min-h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-50"
+            >
+              {t("installmentsRefresh")}
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
 
   if (blocked) {
     return (

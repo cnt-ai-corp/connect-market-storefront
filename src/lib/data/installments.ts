@@ -13,6 +13,7 @@ import {
   INSTALLMENT_RETURN_COOKIE,
   INSTALLMENT_RETURN_MAX_AGE,
   INSTALLMENT_RETURN_PATH,
+  installmentReturnPath,
   isHttpsUrl,
 } from "@/lib/connect-market/installments";
 import { getCartOptions, getConfig, getLocaleOptions } from "@/lib/spree";
@@ -74,7 +75,8 @@ export async function startInstallmentsPayment(
   paymentMethodId: string,
   program: string,
 ): Promise<
-  { success: true; redirectUrl: string } | { success: false; error: string }
+  | { success: true; redirectUrl: string; waitUrl?: string }
+  | { success: false; error: string }
 > {
   if (typeof program !== "string" || !PROGRAM_CODE_PATTERN.test(program)) {
     return {
@@ -119,5 +121,16 @@ export async function startInstallmentsPayment(
     maxAge: INSTALLMENT_RETURN_MAX_AGE,
   });
 
-  return { success: true, redirectUrl };
+  // The QR page is for Russian only: its texts exist in Russian alone.
+  const waitUrl =
+    locale === "ru" && isHttpsUrl(created.session.external_data?.qr_url)
+      ? installmentReturnPath({
+          country: country ?? "",
+          locale,
+          cartId,
+          sessionId: created.session.id,
+        })
+      : undefined;
+
+  return { success: true, redirectUrl, ...(waitUrl && { waitUrl }) };
 }
