@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { use, useEffect, useMemo, useRef, useState } from "react";
+import { InstallmentSummary } from "@/components/installments/InstallmentSummary";
+import { hasInstallmentPayment } from "@/components/installments/payments";
 import { AddressBlock } from "@/components/order/AddressBlock";
 import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
@@ -13,7 +15,9 @@ import { ProductImage } from "@/components/ui/product-image";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { trackPurchase } from "@/lib/analytics/gtm";
+import type { InstallmentOrderSummary } from "@/lib/connect-market/installment-programs";
 import { getCompletedOrder } from "@/lib/data/checkout";
+import { getOrderInstallment } from "@/lib/data/installments";
 import { getCachedCompletedOrder } from "@/lib/utils/completed-order-cache";
 import { extractBasePath } from "@/lib/utils/path";
 import { lineItemAmount } from "@/lib/utils/price";
@@ -99,6 +103,27 @@ export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
     () => (result ? toPurchase(result) : null),
     [result],
   );
+
+  // The plan is read only for an order paid in installments; other orders make no request.
+  // The payment belongs to the group when the checkout split, else to the order.
+  const purchaseId = purchase?.totals.id ?? null;
+  const paidInInstallments = purchase
+    ? hasInstallmentPayment(purchase.payments)
+    : false;
+  const [installment, setInstallment] =
+    useState<InstallmentOrderSummary | null>(null);
+  useEffect(() => {
+    if (!purchaseId || !paidInInstallments) return;
+    let current = true;
+    getOrderInstallment(purchaseId)
+      .catch(() => null)
+      .then((summary) => {
+        if (current) setInstallment(summary);
+      });
+    return () => {
+      current = false;
+    };
+  }, [purchaseId, paidInInstallments]);
 
   if (loading) {
     return (
@@ -264,6 +289,14 @@ export default function OrderPlacedPage({ params }: OrderPlacedPageProps) {
                     />
                   </div>
                 ))}
+              {installment && (
+                <div className="mt-4">
+                  <InstallmentSummary
+                    summary={installment}
+                    currency={purchase.currency}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>

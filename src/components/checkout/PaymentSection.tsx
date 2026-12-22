@@ -1165,8 +1165,13 @@ export function PaymentSection({
                   {isInstallmentsMethod(pm) ? (
                     <>
                       <InstallmentsPaymentForm
+                        cartId={cart.id}
+                        amount={amountDueOf(cart)}
+                        currency={cart.currency}
                         onReady={handleGatewayReady}
-                        onStart={() => startInstallmentsPayment(cart.id, pm.id)}
+                        onStart={(program) =>
+                          startInstallmentsPayment(cart.id, pm.id, program)
+                        }
                       />
                       {gatewayError && (
                         <div className="px-4 pb-4">

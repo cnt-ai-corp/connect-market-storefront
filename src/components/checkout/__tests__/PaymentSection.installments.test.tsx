@@ -1,5 +1,5 @@
 import type { Cart, PaymentMethod } from "@spree/sdk";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
@@ -32,8 +32,11 @@ vi.mock("@/lib/data/payment", () => ({
   updateCheckoutPaymentSession: vi.fn(),
 }));
 
+const listInstallmentPrograms = vi.fn();
 vi.mock("@/lib/data/installments", () => ({
   startInstallmentsPayment: vi.fn(),
+  listInstallmentPrograms: (...args: unknown[]) =>
+    listInstallmentPrograms(...args),
 }));
 
 import { PaymentSection } from "@/components/checkout/PaymentSection";
@@ -78,6 +81,51 @@ function renderWith(cart: Cart) {
 describe("PaymentSection with installments", () => {
   beforeEach(() => {
     createCheckoutPaymentSession.mockReset();
+    listInstallmentPrograms.mockReset();
+    listInstallmentPrograms.mockResolvedValue([]);
+  });
+
+  it("asks for the programs when the method is shown, and again when the total changes", async () => {
+    const { rerender } = renderWith(cartWith("100.00"));
+    expect(screen.getByText("installmentsDescription")).toBeTruthy();
+    await waitFor(() =>
+      expect(listInstallmentPrograms).toHaveBeenCalledWith("cart_abc123"),
+    );
+
+    rerender(
+      <PaymentSection
+        cart={cartWith("250.00")}
+        countries={[]}
+        isAuthenticated={false}
+        fetchStates={vi.fn().mockResolvedValue([])}
+        onUpdateBillingAddress={vi.fn()}
+        onPaymentComplete={vi.fn()}
+        processing={false}
+        setProcessing={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(listInstallmentPrograms).toHaveBeenCalledTimes(2),
+    );
+  });
+
+  it.each([
+    ["Stripe", { type: "stripe", session_required: true }],
+    ["a direct method", { type: "check", session_required: false }],
+  ])("asks for no programs for %s", async (_label, flags) => {
+    const other = {
+      id: "pm_other",
+      name: "Other",
+      description: null,
+      source_required: false,
+      public_preferences: {},
+      ...flags,
+    } as unknown as PaymentMethod;
+    renderWith({ ...cartWith("100.00"), payment_methods: [other] } as Cart);
+
+    await new Promise((done) => setTimeout(done, 0));
+    expect(listInstallmentPrograms).not.toHaveBeenCalled();
   });
 
   it("creates no payment session when the method is shown or the total changes", () => {

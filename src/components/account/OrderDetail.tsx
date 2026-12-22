@@ -3,11 +3,14 @@ import { formatMoney } from "@spree/sdk";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { InstallmentSummary } from "@/components/installments/InstallmentSummary";
+import { hasInstallmentPayment } from "@/components/installments/payments";
 import { AddressBlock } from "@/components/order/AddressBlock";
 import { FulfillmentBlock } from "@/components/order/FulfillmentBlock";
 import { LineItemCard } from "@/components/order/LineItemCard";
 import { OrderTotals } from "@/components/order/OrderTotals";
 import { PaymentInfo } from "@/components/order/PaymentInfo";
+import { getOrderInstallment } from "@/lib/data/installments";
 import { formatDateTime } from "@/lib/utils/format";
 import { toPurchase } from "@/lib/utils/purchase";
 
@@ -33,6 +36,10 @@ export async function OrderDetail({
   // One purchase, however many orders it divided into: the parcels below are
   // every seller's, and the totals are the whole checkout's.
   const purchase = toPurchase(order);
+  // The plan is read only for an order paid in installments; other orders make no request.
+  const installment = hasInstallmentPayment(purchase.payments)
+    ? await getOrderInstallment(purchase.totals.id)
+    : null;
 
   return (
     <div>
@@ -140,6 +147,14 @@ export async function OrderDetail({
                     </p>
                   </div>
                 ))}
+              {installment && (
+                <div className="mt-4">
+                  <InstallmentSummary
+                    summary={installment}
+                    currency={purchase.currency}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>

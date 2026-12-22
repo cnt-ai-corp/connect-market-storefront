@@ -2,6 +2,7 @@ import type { Order, OrderGroup } from "@spree/sdk";
 import { formatMoney } from "@spree/sdk";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { hasInstallmentPayment } from "@/components/installments/payments";
 import { Button } from "@/components/ui/button";
 import {
   formatDate,
@@ -54,50 +55,57 @@ export async function OrderList({ orders, basePath, locale }: OrderListProps) {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {orders.map((order) => (
-              <tr key={order.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className="text-sm font-medium text-gray-900">
-                    <Button variant="link" size="sm" asChild className="p-0">
+            {orders.map((order) => {
+              const installments =
+                order.payment_status === "paid" &&
+                hasInstallmentPayment(order.payments);
+              return (
+                <tr key={order.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="text-sm font-medium text-gray-900">
+                      <Button variant="link" size="sm" asChild className="p-0">
+                        <Link href={`${basePath}/account/orders/${order.id}`}>
+                          #{order.number}
+                        </Link>
+                      </Button>
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="text-sm text-gray-500">
+                      {formatDate(order.completed_at, "-", locale)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium ${installments ? "" : "capitalize"} ${getPaymentStatusColor(order.payment_status)}`}
+                    >
+                      {installments
+                        ? t("installmentsPaymentStatus")
+                        : getStatusLabel(order.payment_status ?? null, t)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium capitalize ${getFulfillmentStatusColor(order.fulfillment_status)}`}
+                    >
+                      {getStatusLabel(order.fulfillment_status ?? null, t)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <span className="text-sm font-medium text-gray-900">
+                      {formatMoney(order.total, order.currency, locale)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <Button variant="link" size="sm" asChild>
                       <Link href={`${basePath}/account/orders/${order.id}`}>
-                        #{order.number}
+                        {t("view")}
                       </Link>
                     </Button>
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className="text-sm text-gray-500">
-                    {formatDate(order.completed_at, "-", locale)}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium capitalize ${getPaymentStatusColor(order.payment_status)}`}
-                  >
-                    {getStatusLabel(order.payment_status ?? null, t)}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium capitalize ${getFulfillmentStatusColor(order.fulfillment_status)}`}
-                  >
-                    {getStatusLabel(order.fulfillment_status ?? null, t)}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right">
-                  <span className="text-sm font-medium text-gray-900">
-                    {formatMoney(order.total, order.currency, locale)}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right">
-                  <Button variant="link" size="sm" asChild>
-                    <Link href={`${basePath}/account/orders/${order.id}`}>
-                      {t("view")}
-                    </Link>
-                  </Button>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -184,10 +184,6 @@ export async function completeCheckoutOrder(
   }
 }
 
-/**
- * Confirms payment and completes the order after returning from an offsite
- * payment gateway (e.g. CashApp, 3D Secure).
- */
 /** Installments statuses after which the order is not placed and the cart stays. */
 const INSTALLMENT_NOT_PLACED_STATUSES = new Set([
   "failed",
@@ -195,6 +191,10 @@ const INSTALLMENT_NOT_PLACED_STATUSES = new Set([
   "expired",
 ]);
 
+/**
+ * Confirms payment and completes the order after returning from an offsite
+ * payment gateway (e.g. CashApp, 3D Secure).
+ */
 export async function confirmPaymentAndCompleteCart(
   cartId: string,
   sessionId?: string,

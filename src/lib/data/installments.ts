@@ -2,29 +2,89 @@
 
 import { cookies } from "next/headers";
 import {
+  fetchInstallmentPrograms,
+  fetchOrderInstallment,
+  type InstallmentOrderSummary,
+  type InstallmentProgram,
+  PROGRAM_CODE_PATTERN,
+} from "@/lib/connect-market/installment-programs";
+import {
   encodeInstallmentReturn,
   INSTALLMENT_RETURN_COOKIE,
   INSTALLMENT_RETURN_MAX_AGE,
   INSTALLMENT_RETURN_PATH,
   isHttpsUrl,
 } from "@/lib/connect-market/installments";
-import { getLocaleOptions } from "@/lib/spree";
+import { getCartOptions, getConfig, getLocaleOptions } from "@/lib/spree";
+import { resolveSurfaceForCart } from "./checkout";
 import { createCheckoutPaymentSession } from "./payment";
 import { actionError } from "./utils";
 
 /**
+ * The installment programs the cart can be paid with. Wholesale carts have
+ * none. Any failure gives an empty list, so the other payment methods still work.
+ */
+export async function listInstallmentPrograms(
+  cartId: string,
+): Promise<InstallmentProgram[]> {
+  try {
+    const surface = await resolveSurfaceForCart(cartId);
+    if (surface !== "dtc") return [];
+    const options = await getCartOptions(surface);
+    const { baseUrl, publishableKey } = getConfig();
+    return await fetchInstallmentPrograms(cartId, {
+      baseUrl,
+      publishableKey,
+      spreeToken: options.spreeToken,
+      token: options.token,
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** The installment summary of a placed order, or null when there is none. */
+export async function getOrderInstallment(
+  orderId: string,
+): Promise<InstallmentOrderSummary | null> {
+  try {
+    const options = await getCartOptions();
+    const { baseUrl, publishableKey } = getConfig();
+    return await fetchOrderInstallment(orderId, {
+      baseUrl,
+      publishableKey,
+      spreeToken: options.spreeToken,
+      token: options.token,
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Starts an installments payment when the buyer presses Place order: creates
- * the payment session, remembers this visit in a cookie, and returns the
- * installments page the browser must open. The session is created only here,
- * never when the method is selected, so browsing does not hold the product.
+ * the payment session for the chosen program, remembers this visit in a
+ * cookie, and returns the installments page the browser must open. The session
+ * is created only here, never when the method is selected, so browsing does
+ * not hold the product.
  */
 export async function startInstallmentsPayment(
   cartId: string,
   paymentMethodId: string,
+  program: string,
 ): Promise<
   { success: true; redirectUrl: string } | { success: false; error: string }
 > {
-  const created = await createCheckoutPaymentSession(cartId, paymentMethodId);
+  if (typeof program !== "string" || !PROGRAM_CODE_PATTERN.test(program)) {
+    return {
+      success: false,
+      error: await actionError("installmentsUnavailable"),
+    };
+  }
+
+  const created = await createCheckoutPaymentSession(cartId, paymentMethodId, {
+    program,
+  });
   if (!created.success) return { success: false, error: created.error };
 
   const redirectUrl = created.session.external_data?.redirect_url;
