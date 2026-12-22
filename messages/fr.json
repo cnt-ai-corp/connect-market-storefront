@@ -287,7 +287,15 @@
     "installmentsWaitingSignature": "En attente de la signature de votre contrat…",
     "installmentsSigned": "Contrat signé, la commande est en cours de finalisation…",
     "installmentsContinuing": "La commande est toujours en cours de finalisation. Elle apparaîtra dans votre compte.",
+    "installmentsUnknownOutcome": "Nous ne pouvons pas encore vérifier l’état de la commande. Ne la repassez pas ; actualisez le statut.",
     "installmentsOpenOrders": "Voir mes commandes",
+    "installmentsLoadFailed": "Impossible de charger les conditions du paiement en plusieurs fois.",
+    "installmentsRetry": "Réessayer",
+    "installmentsStartUnknown": "Impossible de joindre le serveur. Veuillez réessayer.",
+    "installmentsStartTimeout": "Le serveur n’a pas répondu. Actualisez la page et réessayez.",
+    "installmentsChecking": "Vérification de la commande…",
+    "installmentsRefresh": "Actualiser le statut",
+    "installmentsLastChecked": "Dernière vérification : {time}",
     "installmentsContinue": "Continuer avec Connect",
     "installmentsLoading": "Chargement des conditions du paiement en plusieurs fois…",
     "installmentsNoPrograms": "Le paiement en plusieurs fois n'est pas disponible pour le moment. Choisissez un autre mode de paiement.",
@@ -655,6 +663,7 @@
     "unexpectedError": "Une erreur inattendue s’est produite"
   },
   "actionErrors": {
+    "serverUnavailable": "Le serveur n’a pas répondu. Veuillez réessayer.",
     "addToCart": "Impossible d’ajouter l’article au panier",
     "associateCart": "Impossible d’associer le panier",
     "clearCart": "Impossible de vider le panier",

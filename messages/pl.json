@@ -287,7 +287,15 @@
     "installmentsWaitingSignature": "Czekamy na podpisanie umowy…",
     "installmentsSigned": "Umowa podpisana, zamówienie jest finalizowane…",
     "installmentsContinuing": "Zamówienie jest nadal finalizowane. Pojawi się na Twoim koncie.",
+    "installmentsUnknownOutcome": "Nie udało się jeszcze sprawdzić statusu zamówienia. Nie składaj go ponownie, odśwież status.",
     "installmentsOpenOrders": "Przejdź do zamówień",
+    "installmentsLoadFailed": "Nie udało się wczytać warunków rat.",
+    "installmentsRetry": "Spróbuj ponownie",
+    "installmentsStartUnknown": "Nie udało się połączyć z serwerem. Spróbuj ponownie.",
+    "installmentsStartTimeout": "Serwer nie odpowiedział. Odśwież stronę i spróbuj ponownie.",
+    "installmentsChecking": "Sprawdzamy zamówienie…",
+    "installmentsRefresh": "Odśwież status",
+    "installmentsLastChecked": "Ostatnie sprawdzenie: {time}",
     "installmentsContinue": "Przejdź do Connect",
     "installmentsLoading": "Ładujemy warunki raty…",
     "installmentsNoPrograms": "Raty są teraz niedostępne. Wybierz inną metodę płatności.",
@@ -655,6 +663,7 @@
     "unexpectedError": "Wystąpił nieoczekiwany błąd"
   },
   "actionErrors": {
+    "serverUnavailable": "Serwer nie odpowiedział. Spróbuj ponownie.",
     "addToCart": "Nie udało się dodać produktu do koszyka",
     "associateCart": "Nie udało się przypisać koszyka",
     "clearCart": "Nie udało się opróżnić koszyka",

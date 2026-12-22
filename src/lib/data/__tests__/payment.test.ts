@@ -385,13 +385,17 @@ describe("payment server actions", () => {
       expect(result).toEqual({ success: true, order: mockOrder });
     });
 
-    it("returns success when cart is not found (already completed by webhook)", async () => {
+    it("returns unknown when cart is not found and no order is found, so no thank-you page is shown", async () => {
       mockClient.carts.get.mockRejectedValue(new Error("Not found"));
 
       const result = await confirmPaymentAndCompleteCart("cart-1", "session-1");
 
       expect(mockClient.carts.complete).not.toHaveBeenCalled();
-      expect(result).toEqual({ success: true, order: null });
+      expect(result).toEqual({
+        success: false,
+        pending: true,
+        status: "unknown",
+      });
     });
 
     it("returns error when complete throws non-403 error", async () => {

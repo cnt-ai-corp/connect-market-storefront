@@ -287,7 +287,15 @@
     "installmentsWaitingSignature": "Wir warten auf Ihre Vertragsunterschrift…",
     "installmentsSigned": "Vertrag unterschrieben, die Bestellung wird abgeschlossen…",
     "installmentsContinuing": "Die Bestellung wird noch abgeschlossen. Sie erscheint in Ihrem Konto.",
+    "installmentsUnknownOutcome": "Der Bestellstatus konnte noch nicht geprüft werden. Bestellen Sie nicht erneut, sondern aktualisieren Sie den Status.",
     "installmentsOpenOrders": "Zu meinen Bestellungen",
+    "installmentsLoadFailed": "Die Ratenzahlungsbedingungen konnten nicht geladen werden.",
+    "installmentsRetry": "Erneut versuchen",
+    "installmentsStartUnknown": "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+    "installmentsStartTimeout": "Der Server hat nicht geantwortet. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
+    "installmentsChecking": "Bestellung wird geprüft…",
+    "installmentsRefresh": "Status aktualisieren",
+    "installmentsLastChecked": "Letzte Prüfung: {time}",
     "installmentsContinue": "Weiter mit Connect",
     "installmentsLoading": "Ratenkonditionen werden geladen…",
     "installmentsNoPrograms": "Ratenzahlung ist derzeit nicht verfügbar. Wählen Sie eine andere Zahlungsart.",
@@ -655,6 +663,7 @@
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten"
   },
   "actionErrors": {
+    "serverUnavailable": "Der Server hat nicht geantwortet. Bitte versuchen Sie es erneut.",
     "addToCart": "Der Artikel konnte nicht in den Warenkorb gelegt werden",
     "associateCart": "Der Warenkorb konnte nicht zugeordnet werden",
     "clearCart": "Der Warenkorb konnte nicht geleert werden",

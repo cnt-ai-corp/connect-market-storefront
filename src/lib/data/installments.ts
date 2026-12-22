@@ -22,11 +22,12 @@ import { actionError } from "./utils";
 
 /**
  * The installment programs the cart can be paid with. Wholesale carts have
- * none. Any failure gives an empty list, so the other payment methods still work.
+ * none, so they get an empty list. `null` means the programs could not be read;
+ * the other payment methods still work.
  */
 export async function listInstallmentPrograms(
   cartId: string,
-): Promise<InstallmentProgram[]> {
+): Promise<InstallmentProgram[] | null> {
   try {
     const surface = await resolveSurfaceForCart(cartId);
     if (surface !== "dtc") return [];
@@ -39,7 +40,7 @@ export async function listInstallmentPrograms(
       token: options.token,
     });
   } catch {
-    return [];
+    return null;
   }
 }
 

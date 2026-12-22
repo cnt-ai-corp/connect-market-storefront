@@ -133,7 +133,7 @@ describe("fetchInstallmentPrograms", () => {
 
     const programs = await fetchInstallmentPrograms("cart_abc123", REQUEST);
 
-    expect(programs.map((item) => item.program)).toEqual(["murabaha"]);
+    expect(programs?.map((item) => item.program)).toEqual(["murabaha"]);
   });
 
   it("returns an empty list when there are no programs", async () => {
@@ -141,26 +141,33 @@ describe("fetchInstallmentPrograms", () => {
     expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toEqual([]);
   });
 
-  it("returns an empty list for an answer without a data list", async () => {
+  it("returns null for an answer without a data list", async () => {
     stubFetch(async () => answer({ programs: [withMarkup] }));
-    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toEqual([]);
+    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toBeNull();
   });
 
-  it("returns an empty list for an error status", async () => {
+  it("returns null for an error status", async () => {
     stubFetch(async () => answer({ error: { code: "boom" } }, 500));
-    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toEqual([]);
+    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toBeNull();
   });
 
-  it("returns an empty list for a body that is not JSON", async () => {
+  it("returns null for a body that is not JSON", async () => {
     stubFetch(async () => new Response("<html>", { status: 200 }));
-    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toEqual([]);
+    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toBeNull();
   });
 
-  it("returns an empty list when the request times out", async () => {
+  it("returns null when the request times out", async () => {
     stubFetch(async () => {
       throw new DOMException("The operation timed out.", "TimeoutError");
     });
-    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toEqual([]);
+    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toBeNull();
+  });
+
+  it("returns null when the request fails at the network", async () => {
+    stubFetch(async () => {
+      throw new TypeError("fetch failed");
+    });
+    expect(await fetchInstallmentPrograms("cart_abc123", REQUEST)).toBeNull();
   });
 
   it("sends the store key and the cart token, and never caches", async () => {
@@ -281,13 +288,13 @@ describe("request timeout", () => {
     return { timer, spy };
   }
 
-  it("gives an empty program list when the marketplace never answers", async () => {
+  it("gives null for the program list when the marketplace never answers", async () => {
     const { timer, spy } = hangUntilAborted();
 
     const pending = fetchInstallmentPrograms("cart_abc123", REQUEST);
     timer.abort();
 
-    expect(await pending).toEqual([]);
+    expect(await pending).toBeNull();
     expect(spy).toHaveBeenCalledWith(4000);
   });
 

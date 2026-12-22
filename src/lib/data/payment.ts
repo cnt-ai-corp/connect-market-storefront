@@ -1,6 +1,6 @@
 "use server";
 
-import type { Order, OrderGroup } from "@spree/sdk";
+import type { Order, OrderGroup, PaymentSession } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import {
   cacheTagSuffix,
@@ -180,6 +180,8 @@ export async function completeCheckoutOrder(
     return {
       success: false as const,
       error: await errorText(error, "completeOrder"),
+      // A lost connection or a server failure may still have placed the order.
+      ...(outcomeUnknown(error) && { unknown: true as const }),
     };
   }
 }
@@ -191,9 +193,44 @@ const INSTALLMENT_NOT_PLACED_STATUSES = new Set([
   "expired",
 ]);
 
+/** The answer when the server may already have acted, so the buyer must not be told it failed. */
+const UNKNOWN_OUTCOME = {
+  success: false,
+  pending: true,
+  status: "unknown",
+} as const;
+
+/**
+ * A failure that does not say whether the server acted: a network error, a
+ * timeout, a 429 or a 5xx.
+ */
+function outcomeUnknown(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  const { name, status } = (error ?? {}) as {
+    name?: unknown;
+    status?: unknown;
+  };
+  return (
+    name === "TimeoutError" ||
+    name === "AbortError" ||
+    status === 429 ||
+    (typeof status === "number" && status >= 500)
+  );
+}
+
+/** A 4xx refusal, which can hide a provider that did not take the request. */
+function clientRefusal(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === "number" && status >= 400 && status < 500;
+}
+
 /**
  * Confirms payment and completes the order after returning from an offsite
  * payment gateway (e.g. CashApp, 3D Secure).
+ *
+ * With a payment session and no redirect result, a lost or refused answer is
+ * reported as `unknown`: the server may have taken the payment, so the buyer
+ * is asked to wait, not told it failed.
  */
 export async function confirmPaymentAndCompleteCart(
   cartId: string,
@@ -206,10 +243,12 @@ export async function confirmPaymentAndCompleteCart(
   | { success: false; error: string }
   | { success: false; pending: true; status: string }
 > {
+  const mayBeUnknown = Boolean(sessionId) && !redirectResult;
   // Cookies may have been cleared during the offsite redirect, so verify the
   // surface against the cart's own channel rather than trusting the cookie.
   const verifiedSurface = await resolveSurfaceForCartVerified(cartId);
   if (verifiedSurface === "unverified") {
+    if (mayBeUnknown) return UNKNOWN_OUTCOME;
     // The wholesale check couldn't run to completion (transient fetch/channel
     // failure). Fail closed rather than defaulting to DTC: completing a
     // possibly-wholesale checkout through the DTC client, or reporting success
@@ -229,24 +268,55 @@ export async function confirmPaymentAndCompleteCart(
       const completedOrder = await getCompletedOrder(cartId, surface).catch(
         () => null,
       );
-      return { success: true, order: completedOrder };
+      if (completedOrder || !mayBeUnknown) {
+        return { success: true, order: completedOrder };
+      }
+      return UNKNOWN_OUTCOME;
     }
 
     if (cart.current_step === "complete") {
       return { success: true, order: cart };
     }
 
+    // Set when the installments contract is signed; a failed order after that is not a payment error.
+    let installmentsSigned = false;
+
     if (sessionId) {
       const options = await getCartOptions(surface);
       const id = await requireCartId(surface);
-      const completeResult = await getClientForSurface(
-        surface,
-      ).carts.paymentSessions.complete(
-        id,
-        sessionId,
-        sessionResult ? { session_result: sessionResult } : undefined,
-        options,
-      );
+      const client = getClientForSurface(surface);
+      let completeResult: PaymentSession;
+      try {
+        completeResult = await client.carts.paymentSessions.complete(
+          id,
+          sessionId,
+          sessionResult ? { session_result: sessionResult } : undefined,
+          options,
+        );
+      } catch (error) {
+        if (!mayBeUnknown) throw error;
+        if (outcomeUnknown(error)) return UNKNOWN_OUTCOME;
+        if (!clientRefusal(error)) throw error;
+        // A refusal can come from an installments server that is down, while the
+        // buyer is already signing. Read the session to find out.
+        let openSession: PaymentSession;
+        try {
+          openSession = await client.carts.paymentSessions.get(
+            id,
+            sessionId,
+            options,
+          );
+        } catch (readError) {
+          if (outcomeUnknown(readError)) return UNKNOWN_OUTCOME;
+          throw error;
+        }
+        const installmentsOpen =
+          resolveGatewayId(openSession.payment_method?.type ?? "") ===
+            "installments" &&
+          !INSTALLMENT_NOT_PLACED_STATUSES.has(openSession.status);
+        if (!installmentsOpen) throw error;
+        return UNKNOWN_OUTCOME;
+      }
       if (
         resolveGatewayId(completeResult.payment_method?.type ?? "") ===
         "installments"
@@ -266,6 +336,7 @@ export async function confirmPaymentAndCompleteCart(
             status: completeResult.status,
           };
         }
+        installmentsSigned = true;
       } else if (completeResult.status === "failed") {
         return {
           success: false,
@@ -303,8 +374,13 @@ export async function confirmPaymentAndCompleteCart(
     if (result.success) {
       return { success: true, order: result.order };
     }
+    // The installments contract is signed, so the buyer must not be told it failed.
+    if (mayBeUnknown && (result.unknown || installmentsSigned)) {
+      return UNKNOWN_OUTCOME;
+    }
     return { success: false, error: result.error };
   } catch (error) {
+    if (mayBeUnknown && outcomeUnknown(error)) return UNKNOWN_OUTCOME;
     return {
       success: false,
       error: await errorText(error, "confirmPayment"),

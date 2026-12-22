@@ -287,7 +287,15 @@
     "installmentsWaitingSignature": "Waiting for your contract signature…",
     "installmentsSigned": "Contract signed, the order is being completed…",
     "installmentsContinuing": "The order is still being completed. It will appear in your account.",
+    "installmentsUnknownOutcome": "We couldn't check your order status yet. Don't place it again; refresh the status.",
     "installmentsOpenOrders": "Go to my orders",
+    "installmentsLoadFailed": "Couldn't load the installment terms.",
+    "installmentsRetry": "Retry",
+    "installmentsStartUnknown": "Couldn't reach the server. Please try again.",
+    "installmentsStartTimeout": "The server didn't respond. Refresh the page and try again.",
+    "installmentsChecking": "Checking your order…",
+    "installmentsRefresh": "Refresh status",
+    "installmentsLastChecked": "Last checked: {time}",
     "installmentsContinue": "Continue with Connect",
     "installmentsLoading": "Loading installment terms…",
     "installmentsNoPrograms": "Installments are not available right now. Choose another payment method.",
@@ -655,6 +663,7 @@
     "unexpectedError": "An unexpected error occurred"
   },
   "actionErrors": {
+    "serverUnavailable": "The server didn't respond. Please try again.",
     "addToCart": "Failed to add item to cart",
     "associateCart": "Failed to associate cart",
     "clearCart": "Failed to clear cart",

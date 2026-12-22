@@ -31,10 +31,10 @@ export function InstallmentSummary({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-sm sm:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-3 gap-y-3 text-sm">
         {summary.schedule.map((payment) => (
           <span key={payment.n} className="flex flex-col">
-            <span className="font-medium text-gray-900">
+            <span className="whitespace-nowrap font-medium text-gray-900">
               {formatMoney(kopecksToDecimal(payment.amount), currency)}
             </span>
             <span className="text-gray-500">

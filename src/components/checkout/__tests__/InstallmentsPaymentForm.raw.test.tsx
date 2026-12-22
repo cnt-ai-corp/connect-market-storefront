@@ -165,7 +165,7 @@ describe("installment programs from the raw marketplace answer to the screen", (
     expect(screen.queryByText("Без наценки")).toBeNull();
   });
 
-  it("says installments are unavailable when the marketplace fails", async () => {
+  it("says the terms did not load when the marketplace fails", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => answer({ error: { code: "boom" } }, 500)),
@@ -173,11 +173,12 @@ describe("installment programs from the raw marketplace answer to the screen", (
 
     renderForm();
 
-    await screen.findByText("installmentsNoPrograms");
+    await screen.findByText("installmentsLoadFailed");
+    expect(screen.queryByText("installmentsNoPrograms")).toBeNull();
     expect(pageText()).not.toContain(money("48000.00"));
   });
 
-  it("says installments are unavailable when the request times out", async () => {
+  it("says the terms did not load when the request times out", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
@@ -188,7 +189,7 @@ describe("installment programs from the raw marketplace answer to the screen", (
     renderForm();
 
     await waitFor(() =>
-      expect(screen.getByText("installmentsNoPrograms")).toBeTruthy(),
+      expect(screen.getByText("installmentsLoadFailed")).toBeTruthy(),
     );
   });
 });

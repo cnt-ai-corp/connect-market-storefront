@@ -8,8 +8,23 @@ import { use, useEffect, useRef, useState } from "react";
 import { confirmPaymentAndCompleteCart } from "@/lib/data/payment";
 import { extractBasePath } from "@/lib/utils/path";
 
-const INSTALLMENT_CHECK_INTERVAL_MS = 3_000;
-const INSTALLMENT_CHECK_TIMEOUT_MS = 120_000;
+const CHECK_FAST_MS = 3_000;
+const CHECK_SLOW_MS = 15_000;
+/** Checks come every 3 s until this point, then every 15 s. */
+const FAST_CHECKS_UNTIL_MS = 120_000;
+/** No automatic check starts after this point. */
+const CHECKS_END_MS = 600_000;
+/** A check that has no answer after this long has stalled. */
+const CHECK_STALL_MS = 30_000;
+
+type ConfirmResult = Awaited<ReturnType<typeof confirmPaymentAndCompleteCart>>;
+
+/** The server may already have acted, so the buyer is asked to wait, not told it failed. */
+const UNKNOWN: ConfirmResult = {
+  success: false,
+  pending: true,
+  status: "unknown",
+};
 
 interface ConfirmPaymentPageProps {
   params: Promise<{
@@ -17,6 +32,15 @@ interface ConfirmPaymentPageProps {
     country: string;
     locale: string;
   }>;
+}
+
+/** The time as HH:MM in the page's language. */
+function formatTime(date: Date, locale: string): string {
+  return date.toLocaleTimeString(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
 }
 
 /**
@@ -28,44 +52,51 @@ interface ConfirmPaymentPageProps {
  * 2. If successful, completes the order and redirects to order-placed
  * 3. If failed, redirects back to checkout with an error
  *
- * An installments payment can still be waiting for the buyer's signature. The
- * page checks again every 3 seconds for up to 2 minutes, then tells the buyer
- * that the order will appear in their account.
+ * An installments payment can still be waiting for the buyer's signature, or
+ * the answer can be lost. The page checks again every 3 seconds for 2 minutes,
+ * then every 15 seconds until 10 minutes, and then shows the buyer how to
+ * refresh by hand.
  */
 export default function ConfirmPaymentPage({
   params,
 }: ConfirmPaymentPageProps) {
-  const { id: cartId } = use(params);
+  const { id: cartId, locale } = use(params);
   const t = useTranslations("checkout");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const basePath = extractBasePath(pathname);
-  const attemptedRef = useRef(false);
-  // Set on every mount, so a re-mount under StrictMode restarts the checks.
-  const mountedRef = useRef(false);
   const [installmentStatus, setInstallmentStatus] = useState<string | null>(
     null,
   );
-  const [installmentTimedOut, setInstallmentTimedOut] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+  // The checks read the latest translator, router and base path through this ref,
+  // so a new object on each render does not restart them.
+  const latest = useRef({ t, router, basePath });
+  latest.current = { t, router, basePath };
+
+  // Stripe: ?session={spreeSessionId}
+  // Adyen:  ?sessionId={adyenSessionId}&redirectResult=...
+  const sessionId = searchParams.get("session");
+  const sessionResult = searchParams.get("sessionResult");
+  const redirectResult = searchParams.get("redirectResult");
+  const adyenSessionId = searchParams.get("sessionId");
 
   useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
+    let active = true;
+    let inFlight = false;
+    let stalled = false;
+    let autoChecks = true;
+    let scheduled: ReturnType<typeof setTimeout> | undefined;
+    let stallTimer: ReturnType<typeof setTimeout> | undefined;
+    let checkStartedAt = 0;
+    const startedAt = Date.now();
+    const mayBeUnknown = Boolean(sessionId) && !redirectResult;
 
-  useEffect(() => {
-    if (attemptedRef.current) return;
-    attemptedRef.current = true;
-
-    // Stripe: ?session={spreeSessionId}
-    // Adyen:  ?sessionId={adyenSessionId}&redirectResult=...
-    const sessionId = searchParams.get("session");
-    const sessionResult = searchParams.get("sessionResult");
-    const redirectResult = searchParams.get("redirectResult");
-    const adyenSessionId = searchParams.get("sessionId");
+    const blockTimer = setTimeout(() => {
+      if (active) setBlocked(true);
+    }, FAST_CHECKS_UNTIL_MS);
 
     const confirm = () =>
       confirmPaymentAndCompleteCart(
@@ -74,65 +105,150 @@ export default function ConfirmPaymentPage({
         sessionResult ?? undefined,
         redirectResult ?? undefined,
         adyenSessionId ?? undefined,
+      ).catch(
+        (): ConfirmResult =>
+          mayBeUnknown
+            ? UNKNOWN
+            : {
+                success: false,
+                error: latest.current.t("paymentError"),
+              },
       );
 
-    async function confirmAndRedirect() {
-      const startedAt = Date.now();
-      let result = await confirm();
-
-      while (!result.success && "pending" in result) {
-        if (!mountedRef.current) return;
-        if (Date.now() - startedAt >= INSTALLMENT_CHECK_TIMEOUT_MS) {
-          setInstallmentTimedOut(true);
-          return;
-        }
-        setInstallmentStatus(result.status);
-        await new Promise((resolve) =>
-          setTimeout(resolve, INSTALLMENT_CHECK_INTERVAL_MS),
-        );
-        if (!mountedRef.current) return;
-        result = await confirm();
-      }
-
+    async function finish(result: ConfirmResult) {
+      const { router: nav, basePath: base } = latest.current;
       if (result.success) {
-        // Cache the completed order for the thank-you page
+        // Cache the completed order for the thank-you page. The page still
+        // opens when the cache cannot load.
         if (result.order) {
-          const { cacheCompletedOrder } = await import(
-            "@/lib/utils/completed-order-cache"
-          );
-          cacheCompletedOrder(cartId, result.order);
+          try {
+            const { cacheCompletedOrder } = await import(
+              "@/lib/utils/completed-order-cache"
+            );
+            cacheCompletedOrder(cartId, result.order);
+          } catch {
+            // The thank-you page loads the order itself.
+          }
         }
-
-        router.replace(`${basePath}/order-placed/${cartId}`);
-      } else {
-        const errorMessage = encodeURIComponent(
-          ("error" in result && result.error) || t("paymentError"),
-        );
-        router.replace(
-          `${basePath}/checkout/${cartId}?payment_error=${errorMessage}`,
-        );
+        nav.replace(`${base}/order-placed/${cartId}`);
+        return;
       }
+      const errorMessage = encodeURIComponent(
+        ("error" in result && result.error) || latest.current.t("paymentError"),
+      );
+      nav.replace(`${base}/checkout/${cartId}?payment_error=${errorMessage}`);
     }
 
-    confirmAndRedirect();
-  }, [cartId, searchParams, basePath, router, t]);
+    function scheduleNext() {
+      if (!autoChecks) return;
+      const elapsed = Date.now() - startedAt;
+      const delay =
+        elapsed < FAST_CHECKS_UNTIL_MS ? CHECK_FAST_MS : CHECK_SLOW_MS;
+      if (elapsed + delay > CHECKS_END_MS) {
+        autoChecks = false;
+        return;
+      }
+      scheduled = setTimeout(() => {
+        scheduled = undefined;
+        void check();
+      }, delay);
+    }
 
-  if (installmentTimedOut) {
+    function handle(result: ConfirmResult) {
+      if (!active) return;
+      setLastCheckedAt(new Date());
+      if (result.success || !("pending" in result)) {
+        // The answer is final: no check may start while the page is leaving.
+        active = false;
+        void finish(result);
+        return;
+      }
+      setInstallmentStatus(result.status);
+      scheduleNext();
+    }
+
+    async function check() {
+      if (!active || inFlight) return;
+      inFlight = true;
+      stalled = false;
+      checkStartedAt = Date.now();
+      stallTimer = setTimeout(() => {
+        // The call has not answered: stop the automatic checks and show the buyer the way on.
+        stalled = true;
+        autoChecks = false;
+        setInstallmentStatus("unknown");
+        setLastCheckedAt(new Date());
+        if (active) setBlocked(true);
+      }, CHECK_STALL_MS);
+      const answer = await confirm();
+      clearTimeout(stallTimer);
+      inFlight = false;
+      handle(answer);
+    }
+
+    function returnToTab() {
+      if (!active || document.visibilityState !== "visible") return;
+      if (inFlight) {
+        // A stalled call holds the server's queue, so only a reload gets a new one.
+        // Timers stop in a background tab, so the elapsed time is checked too.
+        if (stalled || Date.now() - checkStartedAt >= CHECK_STALL_MS) {
+          window.location.reload();
+        }
+        return;
+      }
+      clearTimeout(scheduled);
+      scheduled = undefined;
+      void check();
+    }
+
+    document.addEventListener("visibilitychange", returnToTab);
+    void check();
+
+    return () => {
+      active = false;
+      clearTimeout(scheduled);
+      clearTimeout(stallTimer);
+      clearTimeout(blockTimer);
+      document.removeEventListener("visibilitychange", returnToTab);
+    };
+  }, [cartId, sessionId, sessionResult, redirectResult, adyenSessionId]);
+
+  if (blocked) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4 px-4 text-center">
-        <p className="text-sm text-gray-700">{t("installmentsContinuing")}</p>
+        <p className="text-sm text-gray-700">
+          {installmentStatus === "unknown"
+            ? t("installmentsUnknownOutcome")
+            : t("installmentsContinuing")}
+        </p>
+        {lastCheckedAt && (
+          <p className="text-xs text-gray-500">
+            {t("installmentsLastChecked", {
+              time: formatTime(lastCheckedAt, locale),
+            })}
+          </p>
+        )}
         <Link
           href={`${basePath}/account/orders`}
-          className="text-sm font-medium text-blue-600 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-blue-600 hover:underline"
         >
           {t("installmentsOpenOrders")}
         </Link>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="min-h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-50"
+        >
+          {t("installmentsRefresh")}
+        </button>
       </div>
     );
   }
 
   let waitingText = t("confirmingPayment");
-  if (installmentStatus === "pending") {
+  if (installmentStatus === "unknown") {
+    waitingText = t("installmentsChecking");
+  } else if (installmentStatus === "pending") {
     waitingText = t("installmentsWaitingSignature");
   } else if (installmentStatus !== null) {
     waitingText = t("installmentsSigned");

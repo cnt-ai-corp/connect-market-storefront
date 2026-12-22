@@ -431,7 +431,7 @@ describe("checkout server actions", () => {
 
       expect(result).toEqual({
         success: false,
-        error: "Internal server error",
+        error: "The server didn't respond. Please try again.",
       });
       expect(mockClient.carts.giftCards.apply).not.toHaveBeenCalled();
     });

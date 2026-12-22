@@ -287,7 +287,15 @@
     "installmentsWaitingSignature": "Ждём подписи договора…",
     "installmentsSigned": "Договор подписан, оформление завершается…",
     "installmentsContinuing": "Оформление продолжается, заказ появится в вашем кабинете.",
+    "installmentsUnknownOutcome": "Пока не удалось узнать статус заказа. Не оформляйте его повторно, обновите статус.",
     "installmentsOpenOrders": "Перейти к заказам",
+    "installmentsLoadFailed": "Не удалось загрузить условия рассрочки.",
+    "installmentsRetry": "Повторить",
+    "installmentsStartUnknown": "Не удалось связаться с сервером. Попробуйте ещё раз.",
+    "installmentsStartTimeout": "Сервер не ответил. Обновите страницу и попробуйте ещё раз.",
+    "installmentsChecking": "Проверяем оформление…",
+    "installmentsRefresh": "Обновить статус",
+    "installmentsLastChecked": "Последняя проверка: {time}",
     "installmentsContinue": "Продолжить с Connect",
     "installmentsLoading": "Загружаем условия рассрочки…",
     "installmentsNoPrograms": "Рассрочка сейчас недоступна. Выберите другой способ оплаты.",
@@ -655,6 +663,7 @@
     "unexpectedError": "Произошла непредвиденная ошибка"
   },
   "actionErrors": {
+    "serverUnavailable": "Сервер не ответил. Попробуйте ещё раз.",
     "addToCart": "Не удалось добавить товар в корзину",
     "associateCart": "Не удалось привязать корзину",
     "clearCart": "Не удалось очистить корзину",

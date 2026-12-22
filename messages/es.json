@@ -287,7 +287,15 @@
     "installmentsWaitingSignature": "Esperamos la firma de tu contrato…",
     "installmentsSigned": "Contrato firmado, el pedido se está completando…",
     "installmentsContinuing": "El pedido sigue completándose. Aparecerá en tu cuenta.",
+    "installmentsUnknownOutcome": "Todavía no se pudo comprobar el estado del pedido. No lo vuelvas a hacer; actualiza el estado.",
     "installmentsOpenOrders": "Ir a mis pedidos",
+    "installmentsLoadFailed": "No se pudieron cargar las condiciones del pago a plazos.",
+    "installmentsRetry": "Reintentar",
+    "installmentsStartUnknown": "No se pudo conectar con el servidor. Inténtalo de nuevo.",
+    "installmentsStartTimeout": "El servidor no respondió. Actualiza la página e inténtalo de nuevo.",
+    "installmentsChecking": "Comprobando el pedido…",
+    "installmentsRefresh": "Actualizar estado",
+    "installmentsLastChecked": "Última comprobación: {time}",
     "installmentsContinue": "Continuar con Connect",
     "installmentsLoading": "Cargando las condiciones del pago a plazos…",
     "installmentsNoPrograms": "El pago a plazos no está disponible ahora. Elija otro método de pago.",
@@ -655,6 +663,7 @@
     "unexpectedError": "Se ha producido un error inesperado"
   },
   "actionErrors": {
+    "serverUnavailable": "El servidor no respondió. Inténtalo de nuevo.",
     "addToCart": "No se pudo añadir el artículo al carrito",
     "associateCart": "No se pudo vincular el carrito",
     "clearCart": "No se pudo vaciar el carrito",

@@ -205,25 +205,27 @@ async function getJson(
 }
 
 /**
- * The programs the cart can be paid with. A failed request, a timeout or a
- * wrong shape gives an empty list. A broken program is dropped alone.
+ * The programs the cart can be paid with. `null` means the request failed: a
+ * network error, a timeout, a status other than 2xx or a wrong shape. An empty
+ * list means the marketplace answered with no usable program. A broken program
+ * is dropped alone.
  */
 export async function fetchInstallmentPrograms(
   cartId: string,
   request: InstallmentRequest,
-): Promise<InstallmentProgram[]> {
+): Promise<InstallmentProgram[] | null> {
   try {
     const body = await getJson(
       `/api/v3/store/connect/carts/${encodeURIComponent(cartId)}/installment_programs`,
       request,
     );
     const list = object(body)?.data;
-    if (!Array.isArray(list)) return [];
+    if (!Array.isArray(list)) return null;
     return list
       .map(toProgram)
       .filter((item): item is InstallmentProgram => item !== null);
   } catch {
-    return [];
+    return null;
   }
 }
 

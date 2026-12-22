@@ -25,13 +25,19 @@ export async function actionError(key: ActionErrorKey): Promise<string> {
 export type ActionErrorKey = keyof IntlMessages["actionErrors"];
 
 /**
- * The thrown error's own message, or the translated fallback. A `TypeError` is
- * a network or programming failure whose English text means nothing to a buyer.
+ * The thrown error's own message. A 5xx gets the shared "server did not answer"
+ * text, since its English text means nothing to a buyer and must not read as a
+ * refusal. A `TypeError` is a network or programming failure and gets the
+ * translated fallback for its action.
  */
 export async function errorText(
   error: unknown,
   fallbackKey: ActionErrorKey,
 ): Promise<string> {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (typeof status === "number" && status >= 500) {
+    return actionError("serverUnavailable");
+  }
   return error instanceof Error && !(error instanceof TypeError)
     ? error.message
     : actionError(fallbackKey);
