@@ -137,6 +137,9 @@ function CheckoutPageContentInner({
   );
   const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(paymentError);
+  const errorRef = useRef<HTMLDivElement>(null);
+  // Counts Pay presses that did not start, so the page error scrolls into view.
+  const [errorAttempt, setErrorAttempt] = useState(0);
   const [processing, setProcessing] = useState(false);
   // A step the payment form shows for the shopper, such as a 3D Secure
   // challenge, while the payment is processing.
@@ -808,7 +811,10 @@ function CheckoutPageContentInner({
       setError(t("generalError"));
     } finally {
       payingRef.current = false;
-      if (!submitted) setProcessing(false);
+      if (!submitted) {
+        setProcessing(false);
+        setErrorAttempt((attempt) => attempt + 1);
+      }
     }
   };
 
@@ -823,6 +829,14 @@ function CheckoutPageContentInner({
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
+
+  // A Pay press that did not start: bring the page error into view. Only
+  // after a press, so autosave errors do not move the page.
+  useEffect(() => {
+    if (errorAttempt > 0) {
+      errorRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [errorAttempt]);
 
   // Loading state — only shown when no initial data (client-side navigation).
   // When initialData is provided (SSR), skip the authLoading check since
@@ -883,7 +897,11 @@ function CheckoutPageContentInner({
     <div>
       {/* Error banner */}
       {error && (
-        <Alert variant="destructive" className="mb-6">
+        <Alert
+          ref={errorRef}
+          variant="destructive"
+          className="mb-6 scroll-mt-4"
+        >
           <CircleAlert />
           <AlertDescription>{error}</AlertDescription>
         </Alert>

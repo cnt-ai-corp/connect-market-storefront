@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
@@ -209,6 +209,9 @@ describe("checkout pay button lock", () => {
     mocks.typedEmail = "";
     mocks.address = null;
     mocks.payment = null;
+    // jsdom has no scrollIntoView, and the page calls it after a failed Pay.
+    Element.prototype.scrollIntoView =
+      vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
   });
 
   it("submits once when Pay is clicked twice while an email save is pending", async () => {
@@ -405,6 +408,46 @@ describe("checkout pay button lock", () => {
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(1));
     expect(mocks.updateOrderAddresses).toHaveBeenCalledTimes(1);
+  });
+
+  describe("scrolling to the page error", () => {
+    const scrollIntoView =
+      vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
+    let previous: typeof Element.prototype.scrollIntoView;
+
+    beforeEach(() => {
+      scrollIntoView.mockClear();
+      previous = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      Element.prototype.scrollIntoView = previous;
+    });
+
+    it("scrolls the error into view after each Pay press that did not start", async () => {
+      renderCheckout(cartWith(REAL), REAL);
+      mocks.submit.mockResolvedValue({ error: "Card was refused" });
+
+      fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+
+      fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
+    });
+
+    it("does not scroll when the payment section already showed the error", async () => {
+      renderCheckout(cartWith(REAL), REAL);
+      mocks.submit.mockResolvedValueOnce({ error: "x", shown: true });
+
+      fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+      await waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "payNow" })).toBeEnabled(),
+      );
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
   });
 
   it("reopens the button when the page comes back from the back-forward cache", async () => {
