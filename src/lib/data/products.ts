@@ -1,6 +1,6 @@
 "use server";
 
-import type { ProductListParams } from "@spree/sdk";
+import { type ProductListParams, SpreeError } from "@spree/sdk";
 import { cacheLife, cacheTag } from "next/cache";
 import {
   cacheTagSuffix,
@@ -60,6 +60,9 @@ export async function getProducts(
  * - userToken: per-user cache segmentation (separate arg, NOT passed to
  *   SDK). Authenticated users may see different prices (B2B, loyalty).
  *   Guest users pass undefined, so all guests share one entry.
+ *
+ * Returns null only for a real Store API 404, kept for seconds rather than
+ * the full TTL. Other failures bubble up so they are not cached as missing.
  */
 export async function cachedGetProduct(
   slugOrId: string,
@@ -69,21 +72,30 @@ export async function cachedGetProduct(
   userToken?: string,
 ) {
   "use cache: remote";
-  cacheLife("tenMinutes");
   cacheTag(
     `products${cacheTagSuffix(surface)}`,
     `product:${slugOrId}${cacheTagSuffix(surface)}`,
   );
-  return getClientForSurface(surface).products.get(
-    slugOrId,
-    { expand },
-    {
-      ...options,
-      ...(surface === "wholesale" && userToken
-        ? { token: userToken }
-        : undefined),
-    },
-  );
+  try {
+    const product = await getClientForSurface(surface).products.get(
+      slugOrId,
+      { expand },
+      {
+        ...options,
+        ...(surface === "wholesale" && userToken
+          ? { token: userToken }
+          : undefined),
+      },
+    );
+    cacheLife("tenMinutes");
+    return product;
+  } catch (error) {
+    if (error instanceof SpreeError && error.status === 404) {
+      cacheLife("seconds");
+      return null;
+    }
+    throw error;
+  }
 }
 
 export async function getProduct(

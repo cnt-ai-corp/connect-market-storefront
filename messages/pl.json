@@ -877,6 +877,11 @@
     "backHome": "Przejdź do strony głównej",
     "browseProducts": "Zobacz wszystkie produkty"
   },
+  "storefrontError": {
+    "title": "Nie udało się załadować strony",
+    "description": "Sprawdź połączenie i spróbuj ponownie.",
+    "retry": "Spróbuj ponownie"
+  },
   "collections": {
     "title": "Kolekcje",
     "subtitle": "Wyselekcjonowane zestawienia i sezonowe propozycje z całego sklepu.",

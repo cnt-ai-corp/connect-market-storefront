@@ -37,19 +37,10 @@ export default async function CategoryPage({
   const fullPermalink = permalink.join("/");
   const basePath = `/${country}/${locale}`;
 
-  let category;
-  try {
-    category = await getCategory(fullPermalink, {
-      expand: CATEGORY_PAGE_EXPAND,
-    });
-  } catch (error) {
-    console.error("Failed to fetch category:", error);
-    notFound();
-  }
-
-  if (!category) {
-    notFound();
-  }
+  const category = await getCategory(fullPermalink, {
+    expand: CATEGORY_PAGE_EXPAND,
+  });
+  if (!category) notFound();
 
   const storeUrl = getStoreUrl();
   const currency = await resolveCurrency(country);

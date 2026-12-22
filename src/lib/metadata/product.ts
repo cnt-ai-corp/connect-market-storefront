@@ -27,6 +27,11 @@ export async function generateProductMetadata({
   try {
     product = await getCachedProduct(slug, PRODUCT_METADATA_EXPAND);
   } catch {
+    // A failed lookup must not title the page "not found".
+    return {};
+  }
+
+  if (!product) {
     const t = await getTranslations({
       locale: locale as Locale,
       namespace: "metadata",
@@ -56,6 +61,7 @@ export async function generateProductMetadata({
             { country: target.country, locale: target.locale },
             DEFAULT_SURFACE,
           );
+          if (!localizedProduct) return null;
           return {
             path: `/products/${localizedProduct.slug}`,
             fingerprint: productTranslationFingerprint(localizedProduct),

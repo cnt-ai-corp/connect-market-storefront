@@ -27,6 +27,11 @@ export async function generateCategoryMetadata({
   try {
     category = await getCachedCategory(fullPermalink, CATEGORY_PAGE_EXPAND);
   } catch {
+    // A failed lookup must not title the page "not found".
+    return {};
+  }
+
+  if (!category) {
     const t = await getTranslations({
       locale: locale as Locale,
       namespace: "metadata",
@@ -54,6 +59,7 @@ export async function generateCategoryMetadata({
             undefined,
             { country: target.country, locale: target.locale },
           );
+          if (!localizedCategory) return null;
           return {
             path: `/c/${localizedCategory.permalink}`,
             fingerprint: categoryTranslationFingerprint(localizedCategory),

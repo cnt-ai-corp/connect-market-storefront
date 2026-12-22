@@ -877,6 +877,11 @@
     "backHome": "Aller à la page d'accueil",
     "browseProducts": "Voir tous les produits"
   },
+  "storefrontError": {
+    "title": "Impossible de charger la page",
+    "description": "Vérifiez votre connexion et réessayez.",
+    "retry": "Réessayer"
+  },
   "collections": {
     "title": "Collections",
     "subtitle": "Sélections et coups de cœur de saison de toute la boutique.",

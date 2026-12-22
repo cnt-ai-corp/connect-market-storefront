@@ -57,17 +57,11 @@ export default async function ProductPage({
   const basePath = `/${country}/${locale}`;
   const marketplaceEnabled = isMarketplaceEnabled();
 
-  let product;
-  try {
-    product = await getCachedProduct(
-      slug,
-      marketplaceEnabled
-        ? MARKETPLACE_PRODUCT_PAGE_EXPAND
-        : PRODUCT_PAGE_EXPAND,
-    );
-  } catch {
-    notFound();
-  }
+  const product = await getCachedProduct(
+    slug,
+    marketplaceEnabled ? MARKETPLACE_PRODUCT_PAGE_EXPAND : PRODUCT_PAGE_EXPAND,
+  );
+  if (!product) notFound();
 
   const storeUrl = getStoreUrl();
   const canonicalUrl = storeUrl

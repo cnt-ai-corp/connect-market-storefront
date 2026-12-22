@@ -42,6 +42,7 @@ export async function GET(
       { expand: CATEGORY_PAGE_EXPAND },
       options,
     );
+    if (!category) return markdownNotFound("category");
     // The same request the page makes for its first, unfiltered page.
     products = await cachedListCategoryProducts(
       category.id,

@@ -86,6 +86,8 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3001
 ENV HOSTNAME=0.0.0.0
+# A busy container needs more than the default 250 ms to connect.
+ENV NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000
 
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs

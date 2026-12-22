@@ -46,6 +46,7 @@ export async function GET(
   } catch (error) {
     return markdownErrorResponse(error, "product");
   }
+  if (!product) return markdownNotFound("product");
 
   const pageUrl = market.urlFor(`/products/${product.slug}`);
   return markdownResponse(

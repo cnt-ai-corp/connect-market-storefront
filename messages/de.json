@@ -877,6 +877,11 @@
     "backHome": "Zur Startseite",
     "browseProducts": "Alle Produkte ansehen"
   },
+  "storefrontError": {
+    "title": "Die Seite konnte nicht geladen werden",
+    "description": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "retry": "Erneut versuchen"
+  },
   "collections": {
     "title": "Kollektionen",
     "subtitle": "Kuratierte Auswahl und saisonale Favoriten aus dem ganzen Shop.",

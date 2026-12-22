@@ -877,6 +877,11 @@
     "backHome": "Ir a la página de inicio",
     "browseProducts": "Ver todos los productos"
   },
+  "storefrontError": {
+    "title": "No se pudo cargar la página",
+    "description": "Revise su conexión e inténtelo de nuevo.",
+    "retry": "Reintentar"
+  },
   "collections": {
     "title": "Colecciones",
     "subtitle": "Selecciones especiales y novedades de temporada de toda la tienda.",

@@ -877,6 +877,11 @@
     "backHome": "Go to the home page",
     "browseProducts": "Browse all products"
   },
+  "storefrontError": {
+    "title": "Could not load the page",
+    "description": "Check your connection and try again.",
+    "retry": "Try again"
+  },
   "collections": {
     "title": "Collections",
     "subtitle": "Curated edits and seasonal picks from across the store.",

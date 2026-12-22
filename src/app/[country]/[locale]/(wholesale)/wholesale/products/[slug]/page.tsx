@@ -47,13 +47,9 @@ async function WholesaleProductContent({
 }) {
   const basePath = `/${country}/${locale}/wholesale`;
 
-  let product;
-  try {
-    product = await getWholesaleProduct(slug, { expand: PRODUCT_PAGE_EXPAND });
-  } catch {
-    notFound();
-  }
-
+  const product = await getWholesaleProduct(slug, {
+    expand: PRODUCT_PAGE_EXPAND,
+  });
   if (!product) notFound();
 
   const t = await getTranslations({
