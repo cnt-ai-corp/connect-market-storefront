@@ -67,6 +67,7 @@ import {
 } from "@/lib/data/payment";
 import { isSyntheticEmail } from "@/lib/synthetic-email";
 import { extractBasePath } from "@/lib/utils/path";
+import { withTimeout } from "@/lib/utils/with-timeout";
 import { CheckoutSidebar } from "./CheckoutSidebar";
 import type { CheckoutInitialData } from "./page";
 
@@ -156,6 +157,9 @@ function CheckoutPageContentInner({
   tRef.current = t;
   const beginCheckoutFiredRef = useRef(false);
   const paymentRef = useRef<PaymentSectionHandle>(null);
+  // Set from the first Pay click until the payment is handed over or stopped.
+  // State updates lag a render, so a second click would still see the button.
+  const payingRef = useRef(false);
   const purchaseOrderRef = useRef<PurchaseOrderSectionHandle>(null);
   const addressRef = useRef<AddressSectionHandle>(null);
   // Email and address saves that have started and not finished. Pay waits for
@@ -623,32 +627,29 @@ function CheckoutPageContentInner({
     [],
   );
 
-  // Validate and pay — single "Pay now" action
-  const validateAndPay = async () => {
-    if (!cart) return;
-
-    setSectionErrors({});
-    setError(null);
-
-    if (!isAuthenticated && !policyConsent) {
-      setPolicyError(true);
-      setError(t("policyConsentRequired"));
-      document
-        .getElementById("policy-consent")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      document.getElementById("policy-consent")?.focus();
-      return;
-    }
+  // Runs the payment. Returns true only once the payment has been handed to
+  // PaymentSection; false means the buyer must act again and Pay is open.
+  const runPayment = async (): Promise<boolean> => {
+    if (!cart) return false;
 
     // The typed reference may not have reached the cart yet, so write it
     // before the cart is re-read. A failed write stops the checkout: the order
     // would otherwise be placed with the reference the buyer was replacing, or
     // none at all, which no requirement would catch.
-    if ((await purchaseOrderRef.current?.flush()) === false) return;
+    if ((await purchaseOrderRef.current?.flush()) === false) return false;
 
     // A save that is still on its way may change the cart, so let it land
-    // before the cart is compared below.
-    await Promise.all(pendingSavesRef.current);
+    // before the cart is compared below. A save that never lands stops the
+    // payment rather than leaving the button closed with no message.
+    const savesLanded = await withTimeout(
+      Promise.all(pendingSavesRef.current).then(() => true),
+      15_000,
+      false,
+    );
+    if (!savesLanded) {
+      setError(t("paySaveTimeout"));
+      return false;
+    }
     const savedCart = cartRef.current ?? cart;
 
     // The email the order goes out with. A real account email always wins.
@@ -668,11 +669,11 @@ function CheckoutPageContentInner({
         });
       } catch {
         setError(t("generalError"));
-        return;
+        return false;
       }
       if (!emailResult.success) {
         setError(emailResult.error || t("generalError"));
-        return;
+        return false;
       }
     }
 
@@ -680,7 +681,7 @@ function CheckoutPageContentInner({
     const freshOrder = await getCheckoutOrder(cart.id);
     if (!freshOrder) {
       setError(t("failedToLoadCheckout"));
-      return;
+      return false;
     }
     setCart(freshOrder);
 
@@ -718,19 +719,62 @@ function CheckoutPageContentInner({
         el.scrollIntoView({ behavior: "smooth", block: "start" });
       }
 
-      return;
+      return false;
     }
 
     // All requirements met — submit payment
     if (!paymentRef.current) {
       setError(t("failedToInitPayment"));
+      return false;
+    }
+
+    await paymentRef.current.submit();
+    // PaymentSection handles setProcessing(false) on error internally
+    return true;
+  };
+
+  // Validate and pay — single "Pay now" action
+  const validateAndPay = async () => {
+    if (!cart || payingRef.current) return;
+
+    setSectionErrors({});
+    setError(null);
+
+    if (!isAuthenticated && !policyConsent) {
+      setPolicyError(true);
+      setError(t("policyConsentRequired"));
+      document
+        .getElementById("policy-consent")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("policy-consent")?.focus();
       return;
     }
 
+    // Close the button before the first await, so a second click sees it.
+    payingRef.current = true;
     setProcessing(true);
-    await paymentRef.current.submit();
-    // PaymentSection handles setProcessing(false) on error internally
+    let submitted = false;
+    try {
+      submitted = await runPayment();
+    } catch {
+      setError(t("generalError"));
+    } finally {
+      payingRef.current = false;
+      if (!submitted) setProcessing(false);
+    }
   };
+
+  // Back from the bfcache (the Back button on the bank or installments page)
+  // restores the page with the button still closed. Open it again.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      payingRef.current = false;
+      setProcessing(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   // Loading state — only shown when no initial data (client-side navigation).
   // When initialData is provided (SSR), skip the authLoading check since
@@ -925,7 +969,9 @@ function CheckoutPageContentInner({
           {processing ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              {tc("processing")}
+              {processing && isInstallmentsPayment
+                ? t("installmentsOpening")
+                : tc("processing")}
             </>
           ) : isInstallmentsPayment ? (
             t("installmentsContinue")
