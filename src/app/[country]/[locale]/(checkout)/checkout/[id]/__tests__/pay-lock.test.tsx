@@ -209,9 +209,6 @@ describe("checkout pay button lock", () => {
     mocks.typedEmail = "";
     mocks.address = null;
     mocks.payment = null;
-    // jsdom has no scrollIntoView, and the page calls it after a failed Pay.
-    Element.prototype.scrollIntoView =
-      vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
   });
 
   it("submits once when Pay is clicked twice while an email save is pending", async () => {

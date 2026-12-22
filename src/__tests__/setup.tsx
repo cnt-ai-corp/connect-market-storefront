@@ -1,6 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
 
+// jsdom does not implement scrollIntoView, and pages call it after a failed
+// payment. Tests that check the call replace it with their own spy.
+if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
+
 // next-intl/server only runs as a React Server Component: translate from the
 // real message files instead. A test can still mock it its own way.
 vi.mock("next-intl/server", async () => {
