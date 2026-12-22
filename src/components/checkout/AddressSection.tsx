@@ -138,6 +138,8 @@ export function AddressSection({
   // would stay empty — a blank, disabled field whose address never saves.
   const email = accountEmail || typedEmail;
   const accountEmailIsSynthetic = isSyntheticEmail(accountEmail);
+  // Without a real email the phone is the only way to reach the buyer.
+  const phoneRequired = !email.trim() || isSyntheticEmail(email);
   const defaultCountryIso = countries[0]?.iso ?? "";
 
   // A guest who leaves the email empty still gets an order: the cart is saved
@@ -400,6 +402,7 @@ export function AddressSection({
             idPrefix="ship"
             autoCompleteSection="shipping"
             user={user}
+            phoneRequired={phoneRequired}
           />
         ) : (
           <div onBlur={handleContainerBlur}>
@@ -411,6 +414,7 @@ export function AddressSection({
               onChange={updateShipAddress}
               idPrefix="ship"
               autoCompleteSection="shipping"
+              phoneRequired={phoneRequired}
             />
           </div>
         )}

@@ -23,6 +23,8 @@ interface AddressFormFieldsProps {
    * browser fills shipping and billing from the right saved address.
    */
   autoCompleteSection?: "shipping" | "billing";
+  /** Marks the phone as required: the buyer has no email to reach them by. */
+  phoneRequired?: boolean;
 }
 
 export function AddressFormFields({
@@ -33,6 +35,7 @@ export function AddressFormFields({
   onChange,
   idPrefix,
   autoCompleteSection,
+  phoneRequired = false,
 }: AddressFormFieldsProps) {
   const autoComplete = (token: string): string =>
     autoCompleteSection ? `${autoCompleteSection} ${token}` : token;
@@ -207,10 +210,11 @@ export function AddressFormFields({
         id={`${idPrefix}-phone`}
         name="phone"
         autoComplete={autoComplete("tel")}
-        aria-label={t("phone")}
+        aria-label={phoneRequired ? t("phoneRequired") : t("phone")}
+        aria-required={phoneRequired || undefined}
         value={address.phone}
         onChange={(e) => onChange("phone", e.target.value)}
-        placeholder={t("phone")}
+        placeholder={phoneRequired ? t("phoneRequired") : t("phone")}
       />
     </div>
   );

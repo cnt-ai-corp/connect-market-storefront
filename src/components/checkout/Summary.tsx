@@ -72,7 +72,9 @@ export function Summary({ cart }: SummaryProps) {
             </span>
           ) : (
             <span className="text-xs text-gray-500">
-              {t("enterShippingAddress")}
+              {cart.shipping_address
+                ? t("deliveryUnavailable")
+                : t("enterShippingAddress")}
             </span>
           )}
         </div>

@@ -89,6 +89,8 @@ interface AddressSelectorProps {
   idPrefix: string;
   autoCompleteSection?: "shipping" | "billing";
   user?: User | null;
+  /** Passed to the new-address form; see AddressFormFields. */
+  phoneRequired?: boolean;
 }
 
 export function AddressSelector({
@@ -105,6 +107,7 @@ export function AddressSelector({
   idPrefix,
   autoCompleteSection,
   user,
+  phoneRequired = false,
 }: AddressSelectorProps) {
   const t = useTranslations("address");
   const tc = useTranslations("common");
@@ -311,6 +314,7 @@ export function AddressSelector({
             onChange={onChange}
             idPrefix={idPrefix}
             autoCompleteSection={autoCompleteSection}
+            phoneRequired={phoneRequired}
           />
         </div>
       )}

@@ -15,6 +15,8 @@ interface DeliveryMethodSectionProps {
   ) => Promise<void>;
   processing: boolean;
   errors?: string[];
+  /** Without an address, no rates exist yet; with one, an empty list means none apply. */
+  hasAddress: boolean;
 }
 
 export function DeliveryMethodSection({
@@ -23,6 +25,7 @@ export function DeliveryMethodSection({
   onDeliveryRateSelect,
   processing,
   errors,
+  hasAddress,
 }: DeliveryMethodSectionProps) {
   const t = useTranslations("checkout");
   const formatMoney = useFormatMoney();
@@ -45,7 +48,9 @@ export function DeliveryMethodSection({
 
       {fulfillments.length === 0 ? (
         <div className="rounded-sm bg-gray-100 px-4 py-3.5 text-sm text-gray-500">
-          {t("enterShippingAddressForMethods")}
+          {hasAddress
+            ? t("noDeliveryMethods")
+            : t("enterShippingAddressForMethods")}
         </div>
       ) : (
         <div className="space-y-2">

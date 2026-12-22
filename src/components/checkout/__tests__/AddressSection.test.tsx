@@ -246,3 +246,78 @@ describe("AddressSection with a placeholder account email", () => {
     expect(onAutoSave.mock.calls[0][0].email).toBe("1234567@cnt.me");
   });
 });
+
+describe("AddressSection phone field", () => {
+  it("makes the phone required for a guest with no email, and optional once an email is typed", () => {
+    renderSection({ isAuthenticated: false });
+    const phone = document.getElementById("ship-phone") as HTMLElement;
+
+    expect(phone).toHaveAttribute("aria-label", "phoneRequired");
+    expect(phone).toHaveAttribute("placeholder", "phoneRequired");
+    expect(phone).toHaveAttribute("aria-required", "true");
+
+    fireEvent.change(screen.getByPlaceholderText("emailOptional"), {
+      target: { value: "guest@example.com" },
+    });
+
+    expect(phone).toHaveAttribute("aria-label", "phone");
+    expect(phone).not.toHaveAttribute("aria-required");
+  });
+
+  it("makes the phone required for a signed-in customer with a placeholder email", () => {
+    renderSection({ user: { ...user, email: "1234567@cnt.me" } });
+    const phone = document.getElementById("ship-phone") as HTMLElement;
+
+    expect(phone).toHaveAttribute("aria-label", "phoneRequired");
+    expect(phone).toHaveAttribute("aria-required", "true");
+  });
+
+  it("keeps the phone optional for a signed-in customer with a real email", () => {
+    renderSection({ user });
+    const phone = document.getElementById("ship-phone") as HTMLElement;
+
+    expect(phone).toHaveAttribute("aria-label", "phone");
+    expect(phone).not.toHaveAttribute("aria-required");
+  });
+});
+
+describe("AddressSection phone field with saved addresses", () => {
+  const savedAddress = {
+    id: "addr_a",
+    first_name: "Ada",
+    last_name: "Lovelace",
+    address1: "1 Main St",
+    city: "New York",
+    postal_code: "10001",
+    country_iso: "US",
+    is_default_shipping: true,
+  } as unknown as React.ComponentProps<
+    typeof AddressSection
+  >["selectableAddresses"][number];
+
+  function chooseDifferentAddress() {
+    const radios = screen.getAllByRole("radio");
+    fireEvent.click(radios[radios.length - 1]);
+  }
+
+  it("requires the phone for a signed-in customer with a placeholder email", () => {
+    renderSection({
+      user: { ...user, email: "1234567@no-email.id.cnt.me" },
+      selectableAddresses: [savedAddress],
+    });
+    chooseDifferentAddress();
+    const phone = document.getElementById("ship-phone") as HTMLElement;
+
+    expect(phone).toHaveAttribute("aria-label", "phoneRequired");
+    expect(phone).toHaveAttribute("aria-required", "true");
+  });
+
+  it("keeps the phone optional for a signed-in customer with a real email", () => {
+    renderSection({ user, selectableAddresses: [savedAddress] });
+    chooseDifferentAddress();
+    const phone = document.getElementById("ship-phone") as HTMLElement;
+
+    expect(phone).toHaveAttribute("aria-label", "phone");
+    expect(phone).not.toHaveAttribute("aria-required");
+  });
+});

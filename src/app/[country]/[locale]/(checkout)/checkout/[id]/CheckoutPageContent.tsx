@@ -844,6 +844,7 @@ function CheckoutPageContentInner({
             onDeliveryRateSelect={handleDeliveryRateSelect}
             processing={processing}
             errors={sectionErrors.shipping}
+            hasAddress={!!cart.shipping_address}
           />
         </div>
 
