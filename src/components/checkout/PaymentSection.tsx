@@ -72,7 +72,9 @@ export type PaymentCompleteResult =
   | { type: "direct" };
 
 export interface PaymentSectionHandle {
-  submit: () => Promise<{ error?: string }>;
+  // `shown` is true when the error is already displayed in the payment
+  // method's card, so the page does not show it a second time.
+  submit: () => Promise<{ error?: string; shown?: boolean }>;
 }
 
 interface PaymentSectionProps {
@@ -796,11 +798,11 @@ export function PaymentSection({
     [setProcessing, replaceSessionIfUnpayable],
   );
 
-  const stopForNewTotal = useCallback((): { error: string } => {
+  const stopForNewTotal = useCallback((): { error: string; shown: true } => {
     const msg = t("totalChanged");
     setTotalNotice(msg);
     setProcessing(false);
-    return { error: msg };
+    return { error: msg, shown: true };
   }, [setProcessing, t]);
 
   // ── Submit ──────────────────────────────────────────────────────────
@@ -876,7 +878,7 @@ export function PaymentSection({
               if (error) {
                 setGatewayError(error);
                 setProcessing(false);
-                return { error };
+                return { error, shown: true };
               }
               return {};
             }
@@ -919,7 +921,7 @@ export function PaymentSection({
                 const msg = t("failedToInitPayment");
                 setGatewayError(msg);
                 setProcessing(false);
-                return { error: msg };
+                return { error: msg, shown: true };
               }
               const basePath = extractBasePath(window.location.pathname);
               const returnUrl = `${window.location.origin}${basePath}/confirm-payment/${cart.id}?session=${paymentSessionId}`;
@@ -960,7 +962,7 @@ export function PaymentSection({
               if (error) {
                 setGatewayError(error);
                 setProcessing(false);
-                return { error };
+                return { error, shown: true };
               }
 
               // Approval-driven gateways (Adyen, PayPal) complete the order
@@ -986,7 +988,7 @@ export function PaymentSection({
               const msg = paymentResult.error || t("failedToCreatePayment");
               setGatewayError(msg);
               setProcessing(false);
-              return { error: msg };
+              return { error: msg, shown: true };
             }
 
             await onPaymentComplete({ type: "direct" });
@@ -995,7 +997,7 @@ export function PaymentSection({
             const msg = t("paymentError");
             setGatewayError(msg);
             setProcessing(false);
-            return { error: msg };
+            return { error: msg, shown: true };
           }
         } finally {
           completionInFlightRef.current = false;

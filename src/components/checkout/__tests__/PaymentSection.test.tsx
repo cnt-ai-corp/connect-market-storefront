@@ -484,6 +484,44 @@ describe("PaymentSection", () => {
       { amount: "12.00" },
     );
   });
+  describe("a payment that does not start", () => {
+    it("returns the reason without marking it shown when no payment method is picked", async () => {
+      const ref = createRef<PaymentSectionHandle>();
+      // No method is offered, so none can be picked.
+      render(
+        section({ ...cart, payment_methods: [] } as Cart, vi.fn(), { ref }),
+      );
+
+      let result: { error?: string; shown?: boolean } | undefined;
+      await act(async () => {
+        result = await ref.current?.submit();
+      });
+
+      expect(result).toEqual({ error: "selectPaymentMethod" });
+      expect(result?.shown).toBeUndefined();
+    });
+
+    it("marks a gateway error as shown in the payment method card", async () => {
+      createDirectPayment.mockReset();
+      createDirectPayment.mockResolvedValueOnce({
+        success: false,
+        error: "Declined by bank",
+      });
+      const onPaymentComplete = vi.fn().mockResolvedValue(true);
+      const ref = createRef<PaymentSectionHandle>();
+      render(section(cart, vi.fn(), { ref, onPaymentComplete }));
+      fireEvent.click(screen.getByRole("radio", { name: "Check" }));
+
+      let result: { error?: string; shown?: boolean } | undefined;
+      await act(async () => {
+        result = await ref.current?.submit();
+      });
+
+      expect(result).toEqual({ error: "Declined by bank", shown: true });
+      expect(onPaymentComplete).not.toHaveBeenCalled();
+    });
+  });
+
   describe("Pay now when the billing address changes the total", () => {
     const taxedCart = {
       ...cart,
@@ -534,11 +572,25 @@ describe("PaymentSection", () => {
         result = await ref.current?.submit();
       });
 
-      expect(result).toEqual({ error: "totalChanged" });
+      expect(result).toEqual({ error: "totalChanged", shown: true });
       expect(confirmWithSavedCard).not.toHaveBeenCalled();
       expect(onPaymentComplete).not.toHaveBeenCalled();
       expect(setProcessing).toHaveBeenLastCalledWith(false);
       expect(screen.getByText("totalChanged")).toBeInTheDocument();
+    });
+
+    it("shows the total change once and marks it shown, so the page does not repeat it", async () => {
+      const { ref } = await renderWithSavedCard(
+        vi.fn().mockResolvedValue(taxedCart),
+      );
+
+      let result: { error?: string; shown?: boolean } | undefined;
+      await act(async () => {
+        result = await ref.current?.submit();
+      });
+
+      expect(result).toEqual({ error: "totalChanged", shown: true });
+      expect(screen.getAllByText("totalChanged")).toHaveLength(1);
     });
 
     it("does not complete a PayPal approval when saving the billing address changed the total", async () => {
@@ -593,7 +645,7 @@ describe("PaymentSection", () => {
         result = await ref.current?.submit();
       });
 
-      expect(result).toEqual({ error: "totalChanged" });
+      expect(result).toEqual({ error: "totalChanged", shown: true });
       expect(createDirectPayment).not.toHaveBeenCalled();
       expect(onPaymentComplete).not.toHaveBeenCalled();
       expect(setProcessing).toHaveBeenLastCalledWith(false);
@@ -636,7 +688,7 @@ describe("PaymentSection", () => {
         result = await submitted;
       });
 
-      expect(result).toEqual({ error: "totalChanged" });
+      expect(result).toEqual({ error: "totalChanged", shown: true });
       expect(confirmWithSavedCard).not.toHaveBeenCalled();
       expect(onPaymentComplete).not.toHaveBeenCalled();
     });
@@ -674,7 +726,7 @@ describe("PaymentSection", () => {
         result = await submitted;
       });
 
-      expect(result).toEqual({ error: "failedToInitPayment" });
+      expect(result).toEqual({ error: "failedToInitPayment", shown: true });
       expect(confirmWithSavedCard).not.toHaveBeenCalled();
       expect(onPaymentComplete).not.toHaveBeenCalled();
     });

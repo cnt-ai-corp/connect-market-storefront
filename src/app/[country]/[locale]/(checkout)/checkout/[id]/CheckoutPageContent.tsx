@@ -71,6 +71,10 @@ import { withTimeout } from "@/lib/utils/with-timeout";
 import { CheckoutSidebar } from "./CheckoutSidebar";
 import type { CheckoutInitialData } from "./page";
 
+// Longest any single step before the payment may wait. Past it, the page
+// shows an error and Pay opens again instead of waiting forever.
+const PAY_STEP_TIMEOUT_MS = 15_000;
+
 const ExpressCheckoutButton = dynamic(
   () =>
     import("@/components/checkout/ExpressCheckoutButton").then((m) => ({
@@ -161,6 +165,9 @@ function CheckoutPageContentInner({
   // State updates lag a render, so a second click would still see the button.
   const payingRef = useRef(false);
   const purchaseOrderRef = useRef<PurchaseOrderSectionHandle>(null);
+  // Set when a save, the purchase order flush or the email write ran out of
+  // time. Its outcome is unknown, so the next Pay re-reads the cart first.
+  const needsCartReloadRef = useRef(false);
   const addressRef = useRef<AddressSectionHandle>(null);
   // Email and address saves that have started and not finished. Pay waits for
   // them, so it reads the cart as it will be once they land.
@@ -636,19 +643,47 @@ function CheckoutPageContentInner({
     // before the cart is re-read. A failed write stops the checkout: the order
     // would otherwise be placed with the reference the buyer was replacing, or
     // none at all, which no requirement would catch.
-    if ((await purchaseOrderRef.current?.flush()) === false) return false;
+    const flushed = await withTimeout(
+      purchaseOrderRef.current?.flush() ?? Promise.resolve(true),
+      PAY_STEP_TIMEOUT_MS,
+      null,
+    );
+    if (flushed === null) {
+      needsCartReloadRef.current = true;
+      setError(t("paySaveTimeout"));
+      return false;
+    }
+    if (flushed === false) return false;
 
     // A save that is still on its way may change the cart, so let it land
     // before the cart is compared below. A save that never lands stops the
     // payment rather than leaving the button closed with no message.
     const savesLanded = await withTimeout(
       Promise.all(pendingSavesRef.current).then(() => true),
-      15_000,
+      PAY_STEP_TIMEOUT_MS,
       false,
     );
     if (!savesLanded) {
+      needsCartReloadRef.current = true;
       setError(t("paySaveTimeout"));
       return false;
+    }
+
+    // A write that timed out may have landed, so the cart is read again
+    // before the email is compared.
+    if (needsCartReloadRef.current) {
+      const reloaded = await withTimeout(
+        getCheckoutOrder(cart.id),
+        PAY_STEP_TIMEOUT_MS,
+        null,
+      );
+      if (!reloaded) {
+        setError(t("failedToLoadCheckout"));
+        return false;
+      }
+      cartRef.current = reloaded;
+      setCart(reloaded);
+      needsCartReloadRef.current = false;
     }
     const savedCart = cartRef.current ?? cart;
 
@@ -662,13 +697,20 @@ function CheckoutPageContentInner({
         ? accountEmail
         : typedEmail || (!savedCart.email ? accountEmail : undefined);
     if (targetEmail && targetEmail !== savedCart.email) {
-      let emailResult: Awaited<ReturnType<typeof updateOrderAddresses>>;
+      let emailResult: Awaited<ReturnType<typeof updateOrderAddresses>> | null;
       try {
-        emailResult = await updateOrderAddresses(savedCart.id, {
-          email: targetEmail,
-        });
+        emailResult = await withTimeout(
+          updateOrderAddresses(savedCart.id, { email: targetEmail }),
+          PAY_STEP_TIMEOUT_MS,
+          null,
+        );
       } catch {
         setError(t("generalError"));
+        return false;
+      }
+      if (emailResult === null) {
+        needsCartReloadRef.current = true;
+        setError(t("paySaveTimeout"));
         return false;
       }
       if (!emailResult.success) {
@@ -678,7 +720,11 @@ function CheckoutPageContentInner({
     }
 
     // Refresh cart to get latest requirements
-    const freshOrder = await getCheckoutOrder(cart.id);
+    const freshOrder = await withTimeout(
+      getCheckoutOrder(cart.id),
+      PAY_STEP_TIMEOUT_MS,
+      null,
+    );
     if (!freshOrder) {
       setError(t("failedToLoadCheckout"));
       return false;
@@ -730,6 +776,8 @@ function CheckoutPageContentInner({
 
     // An error means the payment did not start, so return false and Pay opens again.
     const result = await paymentRef.current.submit();
+    // An error the payment section did not show itself goes on the page here.
+    if (result?.error && result.shown !== true) setError(result.error);
     return !result?.error;
   };
 

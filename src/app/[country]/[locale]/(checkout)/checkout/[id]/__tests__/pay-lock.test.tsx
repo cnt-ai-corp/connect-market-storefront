@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
+  flush: vi.fn(),
   updateOrderAddresses: vi.fn(),
   getCheckoutOrder: vi.fn(),
   account: { user: null as null | { email: string } },
@@ -91,9 +92,14 @@ vi.mock("@/components/checkout/PaymentSection", async () => {
 vi.mock("@/components/checkout/PurchaseOrderSection", async () => {
   const React = await import("react");
   return {
-    PurchaseOrderSection: React.forwardRef(function PurchaseOrderSectionMock() {
-      return null;
-    }),
+    PurchaseOrderSection: React.forwardRef(
+      function PurchaseOrderSectionMock(_props, ref) {
+        React.useImperativeHandle(ref, () => ({
+          flush: () => mocks.flush(),
+        }));
+        return null;
+      },
+    ),
   };
 });
 
@@ -197,6 +203,7 @@ function holdEmailSave() {
 describe("checkout pay button lock", () => {
   beforeEach(() => {
     mocks.submit.mockReset().mockResolvedValue(undefined);
+    mocks.flush.mockReset().mockResolvedValue(true);
     mocks.updateOrderAddresses.mockReset().mockResolvedValue({ success: true });
     mocks.getCheckoutOrder.mockReset();
     mocks.typedEmail = "";
@@ -297,6 +304,107 @@ describe("checkout pay button lock", () => {
       expect(screen.getByRole("button", { name: "payNow" })).toBeEnabled(),
     );
     expect(mocks.submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a payment error the payment section did not show itself, once", async () => {
+    renderCheckout(cartWith(REAL), REAL);
+    mocks.submit.mockResolvedValueOnce({ error: "Card was refused" });
+
+    fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+
+    await waitFor(() =>
+      expect(screen.getByText("Card was refused")).toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("Card was refused")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "payNow" })).toBeEnabled();
+  });
+
+  it("does not repeat a payment error the payment section already shows", async () => {
+    renderCheckout(cartWith(REAL), REAL);
+    mocks.submit.mockResolvedValueOnce({
+      error: "Gateway refused",
+      shown: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "payNow" })).toBeEnabled(),
+    );
+    expect(screen.queryByText("Gateway refused")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "the purchase order flush",
+      "paySaveTimeout",
+      () => mocks.flush.mockReturnValueOnce(new Promise(() => {})),
+    ],
+    [
+      "the email write",
+      "paySaveTimeout",
+      () =>
+        mocks.updateOrderAddresses.mockImplementationOnce(
+          () => new Promise(() => {}),
+        ),
+    ],
+    [
+      "the cart read",
+      "failedToLoadCheckout",
+      () => mocks.getCheckoutOrder.mockReturnValueOnce(new Promise(() => {})),
+    ],
+  ])(
+    "gives up after 15 seconds when %s never ends",
+    async (_step, message, hang) => {
+      vi.useFakeTimers();
+      try {
+        // A company cart shows the purchase order section, whose flush is the
+        // first step.
+        renderCheckout(
+          { ...cartWith(null), company_id: "company_1" } as Cart,
+          REAL,
+        );
+        hang();
+
+        fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(0);
+          await vi.advanceTimersByTimeAsync(15_000);
+        });
+
+        expect(screen.getByText(message)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "payNow" })).toBeEnabled();
+        expect(mocks.submit).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("reads the cart again before comparing the email after an email write timed out", async () => {
+    vi.useFakeTimers();
+    try {
+      renderCheckout(cartWith(null), REAL);
+      mocks.updateOrderAddresses.mockImplementationOnce(
+        () => new Promise(() => {}),
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(15_000);
+      });
+      expect(screen.getByText("paySaveTimeout")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+
+    // The timed-out write did land, so the cart now holds the new email.
+    mocks.getCheckoutOrder.mockResolvedValue(cartWith(REAL));
+    fireEvent.click(screen.getByRole("button", { name: "payNow" }));
+
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(1));
+    expect(mocks.updateOrderAddresses).toHaveBeenCalledTimes(1);
   });
 
   it("reopens the button when the page comes back from the back-forward cache", async () => {
