@@ -1,4 +1,3 @@
-import { formatMoney } from "@spree/sdk";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -84,8 +83,12 @@ function pageText(): string {
   return (document.body.textContent ?? "").replace(/\s/g, " ");
 }
 
+// The shared block's format: spaces between thousands, kopecks only when they are not zero.
 function money(decimal: string): string {
-  return formatMoney(decimal, "RUB", "ru").replace(/\s/g, " ");
+  const [whole, cents] = decimal.split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const tail = cents && cents !== "00" ? `,${cents}` : "";
+  return `${grouped}${tail} ₽`;
 }
 
 function renderForm() {
@@ -119,18 +122,20 @@ describe("installment programs from the raw marketplace answer to the screen", (
     expect(screen.getByText("С наценкой")).toBeTruthy();
 
     const text = pageText();
-    // 1 200 000 kopecks per payment; the no-markup total 48 000 ₽.
+    // 1 200 000 kopecks per payment; the no-markup programme's four payments.
+    expect(text).toContain(`Первый взнос: ${money("12000.00")}`);
     expect(text).toContain(money("12000.00"));
-    expect(text).toContain(money("48000.00"));
-    // The markup programme: price 48 000 ₽, markup 2 880 ₽, total 50 880 ₽.
-    expect(text).toContain(money("2880.00"));
-    expect(text).toContain(money("50880.00"));
+    // The markup programme: two payments of 25 440 ₽ each.
+    expect(text).toContain(money("25440.00"));
     // The dates from the answer, in Russian.
     expect(text).toContain("5 января");
     expect(text).toContain("16 февраля");
     expect(text).toContain("1 марта");
-    // The no-markup row says so.
-    expect(text).toContain("installmentNoMarkup");
+    // The markup line appears once, for the markup programme only, as one line with the total.
+    expect(text.split("Наценка").length - 1).toBe(1);
+    expect(text).toContain(
+      `Наценка ${money("2880.00")}, итого ${money("50880.00")}`,
+    );
     expect(screen.queryByText("installmentsNoPrograms")).toBeNull();
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [

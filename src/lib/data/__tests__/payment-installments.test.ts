@@ -5,6 +5,7 @@ const mockClient = {
     complete: vi.fn(),
     paymentSessions: {
       complete: vi.fn(),
+      create: vi.fn(),
     },
   },
 };
@@ -14,6 +15,7 @@ vi.mock("@/lib/spree", () => ({
   getClientForSurface: () => mockClient,
   cacheTagSuffix: () => "",
   getCartOptions: vi.fn().mockResolvedValue({}),
+  getLocaleOptions: async () => ({ country: "ru", locale: "ru" }),
   requireCartId: vi.fn().mockResolvedValue("cart-1"),
 }));
 
@@ -34,10 +36,12 @@ vi.mock("@/lib/data/cart", () => ({
 vi.mock("@/lib/data/utils", () => ({
   actionError: async (key: string) => key,
   errorText: async (_error: unknown, key: string) => key,
-  actionResult: async () => ({ success: true }),
+  actionResult: vi.fn(async () => ({ success: true })),
 }));
 
+import { startInstallmentsPayment } from "@/lib/data/installments";
 import { confirmPaymentAndCompleteCart } from "@/lib/data/payment";
+import { actionResult } from "@/lib/data/utils";
 
 function sessionWith(status: string, type: string) {
   return {
@@ -119,5 +123,33 @@ describe("confirmPaymentAndCompleteCart for installments", () => {
       error: "paymentNotSuccessful",
     });
     expect(mockClient.carts.complete).not.toHaveBeenCalled();
+  });
+});
+
+describe("startInstallmentsPayment", () => {
+  it("sends only the program to the marketplace, never an amount, markup or commission", async () => {
+    mockClient.carts.paymentSessions.create.mockResolvedValue({
+      id: "ps_abc123",
+      external_data: { redirect_url: "https://pay.example/session" },
+    });
+    vi.mocked(actionResult).mockImplementationOnce((async (
+      fn: () => Promise<unknown>,
+    ) => ({
+      success: true,
+      ...((await fn()) as object),
+    })) as never);
+
+    const result = await startInstallmentsPayment(
+      "cart_abc123",
+      "pm_1",
+      "bnpl",
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockClient.carts.paymentSessions.create).toHaveBeenCalledWith(
+      "cart-1",
+      { payment_method_id: "pm_1", external_data: { program: "bnpl" } },
+      {},
+    );
   });
 });

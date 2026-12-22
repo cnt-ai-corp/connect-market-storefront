@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@adyen/adyen-web": "^6.48.1",
+    "@cnt-ai/connect-installments": "file:vendor/cnt-ai-connect-installments-0.1.0.tgz",
     "@next/third-parties": "^16.5.0",
     "@paypal/react-paypal-js": "^9.3.0",
     "@sentry/nextjs": "^11.20.0",

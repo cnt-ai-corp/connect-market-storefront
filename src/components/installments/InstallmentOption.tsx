@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallmentOption as InstallmentOptionCard } from "@cnt-ai/connect-installments";
 import { useLocale, useTranslations } from "next-intl";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import type { InstallmentPayment } from "@/lib/connect-market/installment-programs";
@@ -27,6 +28,7 @@ export interface InstallmentOptionProps {
 
 /** One radio card per program: the payments, then the price rows. */
 export function InstallmentOption({
+  program,
   title,
   subtitle,
   example,
@@ -40,6 +42,33 @@ export function InstallmentOption({
   const t = useTranslations("checkout");
   const locale = useLocale();
   const formatMoney = useFormatMoney();
+
+  // The shared block is Russian-only and rubles-only; other pages keep the old markup.
+  if (
+    locale === "ru" &&
+    currency === "RUB" &&
+    (program === "bnpl" || program === "murabaha")
+  ) {
+    return (
+      <>
+        <InstallmentOptionCard
+          program={program}
+          title={title}
+          subtitle={subtitle}
+          example={example}
+          name={name}
+          value={value}
+          checked={checked}
+          disabled={disabled}
+          onSelect={onSelect}
+        />
+        <p className="mt-2 text-xs text-gray-500">
+          {t("installmentExampleNote")}
+        </p>
+      </>
+    );
+  }
+
   const count = example.schedule.length;
 
   return (

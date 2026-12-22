@@ -13,6 +13,9 @@ importers:
       '@adyen/adyen-web':
         specifier: ^6.48.1
         version: 6.48.1
+      '@cnt-ai/connect-installments':
+        specifier: file:vendor/cnt-ai-connect-installments-0.1.0.tgz
+        version: file:vendor/cnt-ai-connect-installments-0.1.0.tgz(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@next/third-parties':
         specifier: ^16.5.0
         version: 16.5.0(next@16.5.0(@babel/core@7.29.13)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -413,6 +416,13 @@ packages:
   '@clack/prompts@1.9.0':
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
+
+  '@cnt-ai/connect-installments@file:vendor/cnt-ai-connect-installments-0.1.0.tgz':
+    resolution: {integrity: sha512-GZ8vWuX/FDqCu/Ojgqe6L6PAM/7qllwhPd65V2AySsHUB4JltTEacqlSSFYyLUCFeviy+EUM8laz/uWkuZBXRQ==, tarball: file:vendor/cnt-ai-connect-installments-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      react: ^19.0.0
+      react-dom: ^19.0.0
 
   '@cnt-ai/market-sdk@6.0.700':
     resolution: {integrity: sha512-IQLVhsQJ71N3Xu1mkHw/ZGLVmeNS8lrsdz3AItwABPD4qstsxFoMwBV9BpFt3Q2zy7WCRGmkdAZfN6dMesCVWQ==}
@@ -5048,6 +5058,11 @@ snapshots:
       fast-string-width: 3.0.2
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.0
+
+  '@cnt-ai/connect-installments@file:vendor/cnt-ai-connect-installments-0.1.0.tgz(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@cnt-ai/market-sdk@6.0.700(typescript@5.9.3)(zod@4.6.7)':
     optionalDependencies:
