@@ -66,15 +66,26 @@ export function DownPaymentNotice({
   const msLeft = hasDeadline ? deadline.getTime() - now : 0;
 
   const amount = formatAmount(kopecksToDecimal(downPayment.amount), "RUB");
-  const notReceived = downPayment.state === "not_received";
+  // The payment screen is shown only while the buyer still has to pay. Once
+  // the buyer has marked the payment, or the deadline has passed, the text must
+  // not invite a second payment.
+  const mode =
+    downPayment.state === "not_received"
+      ? "notReceived"
+      : downPayment.claimedAt !== null
+        ? "claimed"
+        : hasDeadline && msLeft <= 0
+          ? "expired"
+          : "awaiting";
+  const notReceived = mode === "notReceived";
 
   let statusText: string | null = null;
-  if (!notReceived && downPayment.claimedAt !== null) {
+  if (mode === "claimed") {
     statusText = "Вы отметили, что взнос передан. Ждём подтверждения продавца.";
-  } else if (!notReceived && hasDeadline && msLeft > 0) {
-    statusText = `Передать нужно до ${DEADLINE_FORMAT.format(deadline)}. Осталось ${timeLeft(msLeft)}.`;
-  } else if (!notReceived && hasDeadline) {
+  } else if (mode === "expired") {
     statusText = "Ждём ответа продавца.";
+  } else if (mode === "awaiting" && hasDeadline) {
+    statusText = `Передать нужно до ${DEADLINE_FORMAT.format(deadline)}. Осталось ${timeLeft(msLeft)}.`;
   }
 
   return (
@@ -94,10 +105,25 @@ export function DownPaymentNotice({
           <h1 className="text-xl font-semibold text-gray-900">
             Договор подписан
           </h1>
-          <p className="text-sm text-gray-700">
-            Передайте продавцу первый взнос {amount} и отметьте это на странице
-            договора. Заказ оформится, когда продавец подтвердит получение.
-          </p>
+          {mode === "claimed" && (
+            <p className="text-sm text-gray-700">
+              Первый взнос {amount}. Заказ оформится, когда продавец подтвердит
+              получение.
+            </p>
+          )}
+          {mode === "expired" && (
+            <p className="text-sm text-gray-700">
+              Срок передачи взноса {amount} вышел. Не передавайте деньги, пока
+              продавец не ответит.
+            </p>
+          )}
+          {mode === "awaiting" && (
+            <p className="text-sm text-gray-700">
+              Передайте продавцу первый взнос {amount} и отметьте это на
+              странице договора. Заказ оформится, когда продавец подтвердит
+              получение.
+            </p>
+          )}
         </>
       )}
       {statusText && <p className="text-sm text-gray-700">{statusText}</p>}
@@ -125,7 +151,7 @@ export function DownPaymentNotice({
             href={downPayment.pageUrl}
             className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
           >
-            {notReceived ? "Открыть договор" : "Передать взнос"}
+            {mode === "awaiting" ? "Передать взнос" : "Открыть договор"}
           </a>
         )}
         <button

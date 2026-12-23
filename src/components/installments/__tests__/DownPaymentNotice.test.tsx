@@ -70,6 +70,10 @@ describe("DownPaymentNotice", () => {
         "Вы отметили, что взнос передан. Ждём подтверждения продавца.",
       ),
     ).toBeTruthy();
+    expect(screen.getByText(/Первый взнос 25000\.00 RUB\./)).toBeTruthy();
+    expect(screen.queryByText(/Передайте продавцу/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Передать взнос" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Открыть договор" })).toBeTruthy();
     expect(screen.queryByText(/Осталось/)).toBeNull();
   });
 
@@ -78,9 +82,16 @@ describe("DownPaymentNotice", () => {
       <DownPaymentNotice {...props({ expiresAt: "2027-01-05T09:00:00Z" })} />,
     );
 
+    expect(
+      screen.getByText(
+        /Срок передачи взноса 25000\.00 RUB вышел\. Не передавайте деньги, пока продавец не ответит\./,
+      ),
+    ).toBeTruthy();
     expect(screen.getByText("Ждём ответа продавца.")).toBeTruthy();
+    expect(screen.queryByText(/Передайте продавцу/)).toBeNull();
     expect(screen.queryByText(/Передать нужно до/)).toBeNull();
-    expect(screen.getByRole("link", { name: "Передать взнос" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Передать взнос" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Открыть договор" })).toBeTruthy();
   });
 
   it("shows no deadline line when the deadline is missing or not a date", () => {
