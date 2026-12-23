@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
 import { InstallmentCalculator } from "@/components/installments/InstallmentCalculator";
+import { PendingInstallmentNotice } from "@/components/installments/PendingInstallmentNotice";
 import { Button } from "@/components/ui/button";
 import { ProductImage } from "@/components/ui/product-image";
 import { useCart } from "@/contexts/CartContext";
@@ -98,6 +99,7 @@ export default function CartPage() {
       <h1 className="text-3xl font-bold text-gray-900 mb-8">
         {t("shoppingCart")}
       </h1>
+      <PendingInstallmentNotice cartId={cart.id} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Cart Items */}

@@ -34,6 +34,7 @@ import {
   PurchaseOrderSection,
   type PurchaseOrderSectionHandle,
 } from "@/components/checkout/PurchaseOrderSection";
+import { PendingInstallmentNotice } from "@/components/installments/PendingInstallmentNotice";
 import { PolicyConsent } from "@/components/policy/PolicyConsent";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
@@ -994,6 +995,7 @@ function CheckoutPageContentInner({
 
         {/* Payment */}
         <div id="checkout-section-payment" className="mt-6">
+          <PendingInstallmentNotice cartId={cart.id} />
           <PaymentSection
             ref={paymentRef}
             cart={cart}
